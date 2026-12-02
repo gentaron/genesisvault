@@ -3,44 +3,44 @@
   "tech": [
     {
       "source": "Hacker News",
-      "title": "Ask HN: Apple suspended my dev account 69 days ago and no human will respond",
-      "url": "https://news.ycombinator.com/item?id=50697631",
-      "score": 701,
-      "date": "2026-11-30"
-    },
-    {
-      "source": "Hacker News",
       "title": "CrowdGPT – A Collaboratively Trained AI",
       "url": "https://www.crowdgpt.net/",
-      "score": 592,
-      "date": "2026-11-30"
-    },
-    {
-      "source": "Hacker News",
-      "title": "I built an LLM where Gemini 4 wrote the initial weights as code",
-      "url": "https://weights-as-code.pages.dev/",
-      "score": 529,
+      "score": 593,
       "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
       "title": "Writing a paper is no longer a signal",
       "url": "https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal/",
-      "score": 379,
+      "score": 383,
       "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "AI is now smarter than me",
-      "url": "https://geohot.github.io//blog/jekyll/update/2026/11/30/ai-is-smarter-than-me.html",
-      "score": 267,
-      "date": "2026-11-30"
+      "title": "Code-driven AI illustrations are more useful than images from image models",
+      "url": "https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/",
+      "score": 379,
+      "date": "2026-12-02"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Objections to \"AI\"",
+      "url": "https://eugenrochko.com/robots",
+      "score": 318,
+      "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
       "title": "DoorDash reduced LLM search costs by 98% without losing accuracy",
       "url": "https://careersatdoordash.com/blog/how-doordash-reduced-llm-search-costs-by-98-without-losing-accuracy/",
-      "score": 264,
+      "score": 265,
+      "date": "2026-11-30"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Homomorphic encrypted Llama 3.1 8B at 1.7 tokens per second",
+      "url": "https://bel.belfortlabs.com/",
+      "score": 260,
       "date": "2026-11-30"
     }
   ],
@@ -48,32 +48,32 @@
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7404.2001953125,
-      "changePct1d": 0.8,
-      "changePct5d": 2.3,
-      "sma20": 7383.34,
-      "aboveSma20": true,
-      "direction": "上昇",
-      "asOf": "2026-12-01"
-    },
-    {
-      "symbol": "^nkx",
-      "label": "日経平均",
-      "close": 60632.73046875,
-      "changePct1d": 0.5,
-      "changePct5d": 6.4,
-      "sma20": 59475.01,
+      "close": 7401.64990234375,
+      "changePct1d": 0,
+      "changePct5d": 2.8,
+      "sma20": 7374.98,
       "aboveSma20": true,
       "direction": "上昇",
       "asOf": "2026-12-02"
     },
     {
+      "symbol": "^nkx",
+      "label": "日経平均",
+      "close": 60355.8515625,
+      "changePct1d": 0.5,
+      "changePct5d": 2.9,
+      "sma20": 59597.46,
+      "aboveSma20": true,
+      "direction": "上昇",
+      "asOf": "2026-12-01"
+    },
+    {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 161.13400268554688,
-      "changePct1d": 1,
-      "changePct5d": 1.2,
-      "sma20": 159.22,
+      "close": 160.85400390625,
+      "changePct1d": 0.8,
+      "changePct5d": 1,
+      "sma20": 159.2,
       "aboveSma20": true,
       "direction": "横ばい",
       "asOf": "2026-12-02"
@@ -81,10 +81,10 @@
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 59906.83984375,
-      "changePct1d": 0.5,
-      "changePct5d": 0.1,
-      "sma20": 61620.96,
+      "close": 59531.6796875,
+      "changePct1d": -0.2,
+      "changePct5d": -0.6,
+      "sma20": 61602.21,
       "aboveSma20": false,
       "direction": "横ばい",
       "asOf": "2026-12-02"
@@ -92,8 +92,6 @@
   ],
   "degraded": true,
   "notes": [
-    "Hacker News に該当なし: robotics",
-    "arXiv 取得失敗: cs.AI",
     "InfoCollect KB に該当なし",
     "相場データは Yahoo で代替: S&P500",
     "相場データは Yahoo で代替: 日経平均",
