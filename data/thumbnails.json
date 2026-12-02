@@ -2947,6 +2947,20 @@
         "散歩・日常": 7,
         "暗号資産": 1
       }
+    },
+    {
+      "slug": "2026-12-02-post-ynsrzq",
+      "date": "2026-12-02",
+      "theme": "ジャーナリング",
+      "sceneId": "night-desk",
+      "prompt": "a desk by a night window with a notebook, a small plant and city lights, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "投資・資産形成": 1,
+        "読書": 1,
+        "瞑想・マインドフルネス": 11,
+        "ジャーナリング": 15,
+        "散歩・日常": 6
+      }
     }
   ]
 }

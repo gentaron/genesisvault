@@ -1,98 +1,99 @@
 {
-  "capturedAt": "2026-11-24",
+  "capturedAt": "2026-12-02",
   "tech": [
     {
       "source": "Hacker News",
-      "title": "GLM-5.4: Toward generalized coding with our first loop transformer",
-      "url": "https://z.ai/blog/glm-5.4",
-      "score": 1161,
-      "date": "2026-11-23"
+      "title": "Ask HN: Apple suspended my dev account 69 days ago and no human will respond",
+      "url": "https://news.ycombinator.com/item?id=50697631",
+      "score": 701,
+      "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "LLM agents work for their parent companies, not for you",
-      "url": "https://michaelharley.net/posts/2026/11/01/llm-agents-work-for-their-parent-companies-not-for-you/",
-      "score": 813,
-      "date": "2026-11-24"
+      "title": "CrowdGPT – A Collaboratively Trained AI",
+      "url": "https://www.crowdgpt.net/",
+      "score": 592,
+      "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "Tidal bans AI-generated music",
-      "url": "https://variety.com/2026/music/news/tidal-bans-ai-generated-music-1236956924/",
-      "score": 306,
-      "date": "2026-11-24"
+      "title": "I built an LLM where Gemini 4 wrote the initial weights as code",
+      "url": "https://weights-as-code.pages.dev/",
+      "score": 529,
+      "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "Progress map for the Lean formalization of Alessandro Masullo's manuscript",
-      "url": "https://claude.ai/artifact/CtQyX8qfYAF822bgHJHHE3",
-      "score": 260,
-      "date": "2026-11-22"
+      "title": "Writing a paper is no longer a signal",
+      "url": "https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal/",
+      "score": 379,
+      "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "NariQ: BF16-level Qwen3.8-27B in a 10 GB file",
-      "url": "https://huggingface.co/nari-labs/Qwen3.8-27B-NariQ-GGUF",
-      "score": 190,
-      "date": "2026-11-23"
+      "title": "AI is now smarter than me",
+      "url": "https://geohot.github.io//blog/jekyll/update/2026/11/30/ai-is-smarter-than-me.html",
+      "score": 267,
+      "date": "2026-11-30"
     },
     {
       "source": "Hacker News",
-      "title": "Ask HN: Anthropic is accusing my company of distilling. How can I prove I'm not?",
-      "url": "https://news.ycombinator.com/item?id=50630809",
-      "score": 180,
-      "date": "2026-11-24"
+      "title": "DoorDash reduced LLM search costs by 98% without losing accuracy",
+      "url": "https://careersatdoordash.com/blog/how-doordash-reduced-llm-search-costs-by-98-without-losing-accuracy/",
+      "score": 264,
+      "date": "2026-11-30"
     }
   ],
   "market": [
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7201.08984375,
-      "changePct1d": -0.5,
-      "changePct5d": -1.9,
-      "sma20": 7451.18,
-      "aboveSma20": false,
-      "direction": "下落",
-      "asOf": "2026-11-24"
+      "close": 7404.2001953125,
+      "changePct1d": 0.8,
+      "changePct5d": 2.3,
+      "sma20": 7383.34,
+      "aboveSma20": true,
+      "direction": "上昇",
+      "asOf": "2026-12-01"
     },
     {
       "symbol": "^nkx",
       "label": "日経平均",
-      "close": 56436.6484375,
-      "changePct1d": -5.1,
-      "changePct5d": -7.7,
-      "sma20": 60985.55,
-      "aboveSma20": false,
-      "direction": "下落",
-      "asOf": "2026-11-20"
+      "close": 60632.73046875,
+      "changePct1d": 0.5,
+      "changePct5d": 6.4,
+      "sma20": 59475.01,
+      "aboveSma20": true,
+      "direction": "上昇",
+      "asOf": "2026-12-02"
     },
     {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 159.22500610351562,
-      "changePct1d": 0.2,
-      "changePct5d": -0.2,
-      "sma20": 158.71,
+      "close": 161.13400268554688,
+      "changePct1d": 1,
+      "changePct5d": 1.2,
+      "sma20": 159.22,
       "aboveSma20": true,
       "direction": "横ばい",
-      "asOf": "2026-11-24"
+      "asOf": "2026-12-02"
     },
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 59826.1796875,
-      "changePct1d": -2.3,
-      "changePct5d": -3.4,
-      "sma20": 67484.27,
+      "close": 59906.83984375,
+      "changePct1d": 0.5,
+      "changePct5d": 0.1,
+      "sma20": 61620.96,
       "aboveSma20": false,
-      "direction": "下落",
-      "asOf": "2026-11-24"
+      "direction": "横ばい",
+      "asOf": "2026-12-02"
     }
   ],
   "degraded": true,
   "notes": [
     "Hacker News に該当なし: robotics",
+    "arXiv 取得失敗: cs.AI",
     "InfoCollect KB に該当なし",
     "相場データは Yahoo で代替: S&P500",
     "相場データは Yahoo で代替: 日経平均",

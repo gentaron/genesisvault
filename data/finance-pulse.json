@@ -1,52 +1,52 @@
 {
-  "capturedAt": "2026-11-24",
+  "capturedAt": "2026-12-02",
   "portfolio": null,
   "market": {
-    "generatedAt": "2026-11-24T21:16:12.503Z",
-    "trend": "range",
-    "volatility": "elevated",
+    "generatedAt": "2026-12-02T09:00:59.571Z",
+    "trend": "bull",
+    "volatility": "normal",
     "riskAppetite": "risk-off",
     "breadth": "mixed",
     "strongest": [
       {
         "name": "半導体",
-        "region": "香港",
-        "r1wPct": 5.8
+        "region": "韓国",
+        "r1wPct": 20.1
       },
       {
-        "name": "ヘルスケア",
+        "name": "金融",
         "region": "ブラジル",
-        "r1wPct": 4.6
+        "r1wPct": 17.7
       },
       {
-        "name": "通信サービス",
-        "region": "カナダ",
-        "r1wPct": 4.6
+        "name": "半導体",
+        "region": "香港",
+        "r1wPct": 14.3
       }
     ],
     "weakest": [
       {
         "name": "銀行",
         "region": "台湾",
-        "r1wPct": -16.9
+        "r1wPct": -5
       },
       {
-        "name": "素材",
-        "region": "韓国",
-        "r1wPct": -14.6
+        "name": "半導体",
+        "region": "欧州",
+        "r1wPct": -3.9
       },
       {
-        "name": "金融",
-        "region": "台湾",
-        "r1wPct": -13.9
+        "name": "不動産",
+        "region": "日本",
+        "r1wPct": -3.5
       }
     ],
     "rotations": [
       {
         "name": "米国 ソフトウェア",
         "region": "米国",
-        "from": "weakening",
-        "to": "lagging"
+        "from": "lagging",
+        "to": "leading"
       },
       {
         "name": "米国 通信サービス",
@@ -55,30 +55,29 @@
         "to": "leading"
       },
       {
-        "name": "米国 エネルギー",
+        "name": "米国 バイオテク",
         "region": "米国",
         "from": "weakening",
         "to": "leading"
       },
       {
-        "name": "米国 金融",
+        "name": "米国 公益",
         "region": "米国",
         "from": "leading",
         "to": "weakening"
       },
       {
-        "name": "米国 銀行",
+        "name": "米国 総合債券",
         "region": "米国",
-        "from": "weakening",
-        "to": "lagging"
+        "from": "leading",
+        "to": "weakening"
       }
     ]
   },
   "predicates": [
-    "market.range",
+    "market.bull",
     "market.risk_off",
-    "market.rotation_new_leader",
-    "market.vol_high"
+    "market.rotation_new_leader"
   ],
   "degraded": false,
   "notes": []
