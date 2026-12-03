@@ -1,100 +1,98 @@
 {
-  "capturedAt": "2026-12-02",
+  "capturedAt": "2026-12-03",
   "tech": [
     {
       "source": "Hacker News",
-      "title": "Ask HN: Apple suspended my dev account 69 days ago and no human will respond",
-      "url": "https://news.ycombinator.com/item?id=50697631",
-      "score": 701,
-      "date": "2026-11-30"
+      "title": "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth",
+      "url": "https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html",
+      "score": 889,
+      "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
-      "title": "CrowdGPT – A Collaboratively Trained AI",
-      "url": "https://www.crowdgpt.net/",
-      "score": 592,
-      "date": "2026-11-30"
+      "title": "Objections to \"AI\"",
+      "url": "https://eugenrochko.com/robots",
+      "score": 486,
+      "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
-      "title": "I built an LLM where Gemini 4 wrote the initial weights as code",
-      "url": "https://weights-as-code.pages.dev/",
-      "score": 529,
-      "date": "2026-11-30"
+      "title": "Code-driven AI illustrations are more useful than images from image models",
+      "url": "https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/",
+      "score": 454,
+      "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
-      "title": "Writing a paper is no longer a signal",
-      "url": "https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal/",
-      "score": 379,
-      "date": "2026-11-30"
+      "title": "The bitter lesson ate your AI factory",
+      "url": "https://zmievsa.org/posts/the-bitter-lesson-ate-your-ai-factory/",
+      "score": 390,
+      "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
-      "title": "AI is now smarter than me",
-      "url": "https://geohot.github.io//blog/jekyll/update/2026/11/30/ai-is-smarter-than-me.html",
-      "score": 267,
-      "date": "2026-11-30"
+      "title": "Anatomy of an AI Kill Chain",
+      "url": "https://ai-killchain.airwars.org",
+      "score": 319,
+      "date": "2026-12-03"
     },
     {
       "source": "Hacker News",
-      "title": "DoorDash reduced LLM search costs by 98% without losing accuracy",
-      "url": "https://careersatdoordash.com/blog/how-doordash-reduced-llm-search-costs-by-98-without-losing-accuracy/",
-      "score": 264,
-      "date": "2026-11-30"
+      "title": "Michael Levin's \"Platonic Space Hypothesis\" aims to explain emergent behavior",
+      "url": "https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/",
+      "score": 265,
+      "date": "2026-12-01"
     }
   ],
   "market": [
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7404.2001953125,
-      "changePct1d": 0.8,
-      "changePct5d": 2.3,
-      "sma20": 7383.34,
+      "close": 7401.259765625,
+      "changePct1d": 0,
+      "changePct5d": 2.8,
+      "sma20": 7374.96,
       "aboveSma20": true,
       "direction": "上昇",
-      "asOf": "2026-12-01"
+      "asOf": "2026-12-02"
     },
     {
       "symbol": "^nkx",
       "label": "日経平均",
-      "close": 60632.73046875,
-      "changePct1d": 0.5,
-      "changePct5d": 6.4,
-      "sma20": 59475.01,
+      "close": 61609.8984375,
+      "changePct1d": 1.6,
+      "changePct5d": 7.1,
+      "sma20": 59446.07,
       "aboveSma20": true,
       "direction": "上昇",
-      "asOf": "2026-12-02"
+      "asOf": "2026-12-03"
     },
     {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 161.13400268554688,
-      "changePct1d": 1,
-      "changePct5d": 1.2,
-      "sma20": 159.22,
+      "close": 160.35800170898438,
+      "changePct1d": -0.2,
+      "changePct5d": 0.7,
+      "sma20": 159.3,
       "aboveSma20": true,
       "direction": "横ばい",
-      "asOf": "2026-12-02"
+      "asOf": "2026-12-03"
     },
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 59906.83984375,
-      "changePct1d": 0.5,
-      "changePct5d": 0.1,
-      "sma20": 61620.96,
+      "close": 51774.19921875,
+      "changePct1d": -12.1,
+      "changePct5d": -12.7,
+      "sma20": 60745.27,
       "aboveSma20": false,
-      "direction": "横ばい",
-      "asOf": "2026-12-02"
+      "direction": "下落",
+      "asOf": "2026-12-03"
     }
   ],
   "degraded": true,
   "notes": [
-    "Hacker News に該当なし: robotics",
-    "arXiv 取得失敗: cs.AI",
-    "InfoCollect KB に該当なし",
+    "InfoCollect KB 取得失敗: manifest",
     "相場データは Yahoo で代替: S&P500",
     "相場データは Yahoo で代替: 日経平均",
     "相場データは Yahoo で代替: ドル円",

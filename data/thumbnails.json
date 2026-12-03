@@ -2961,6 +2961,17 @@
         "ジャーナリング": 15,
         "散歩・日常": 6
       }
+    },
+    {
+      "slug": "2026-12-03-post-ziazzz",
+      "date": "2026-12-03",
+      "theme": "散歩・日常",
+      "sceneId": "riverside",
+      "prompt": "a riverside walkway at golden hour with soft clouds, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 2,
+        "散歩・日常": 15
+      }
     }
   ]
 }
