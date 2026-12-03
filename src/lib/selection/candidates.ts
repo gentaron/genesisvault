@@ -145,52 +145,202 @@ export const FINANCE_RULES: { when: string; theme: string; hook: string; weight:
   },
 ];
 
+/** 始めから問いと観察方法がある企画。未実施なら実験・体験の結果を創作しない。 */
+const EDITORIAL_PITCHES: Record<string, [hook: string, evidence: string][]> = {
+  '散歩・日常': [
+    [
+      '同じ距離でも日陰の道を短く感じるのはなぜか',
+      '距離の近い二つの経路を地図で比べ、歩行時間と体感を区別する',
+    ],
+    [
+      'いつもの道を逆向きにたどると、何が初めて目に入るか',
+      '同じ区間の往路と復路で目印を三つずつ選び、違いを言葉にする',
+    ],
+    [
+      '雨上がりに路面が鏡になるのはどの角度か',
+      '濡れた路面を離れた位置から見比べ、光の反射で説明できる範囲を書く',
+    ],
+    [
+      '月が地平線で大きく見えるとき、写真でも大きいのか',
+      '同じ焦点距離で撮った写真の像の大きさと肉眼の印象を分ける',
+    ],
+  ],
+  読書: [
+    [
+      '本の結論を先に知ると、途中で拾う反例は変わるか',
+      '同じ一節について、結論を見た場合と見ない場合の読み方を場面として比較する',
+    ],
+    [
+      '前の翻訳と新訳を一段落だけ並べると、語り手の距離はどう変わるか',
+      '実在する二つの訳と該当ページを確認できる場合だけ具体例にする',
+    ],
+    [
+      '引用したくなる一文と、章の主張を支える一文は同じか',
+      '一つの章で二つの候補を選び、前後を読んで役割を分ける',
+    ],
+  ],
+  ひとり旅: [
+    [
+      '駅を出る前に出口を選ぶだけで、街の印象はどう分かれるか',
+      '実在する駅の公開地図で出口二つから最初の曲がり角までを比べる',
+    ],
+    [
+      '初めての街で名所より市場を先に選ぶと、何を知れるか',
+      '観光地と市場の公開案内を読み、開く時刻・来る人・道順から違いを示す',
+    ],
+    [
+      '乗換案内の最短経路と、迷いにくい経路はなぜ違うか',
+      '駅構内図で曲がる回数と案内が途切れる場所を比べ、所要時間と分ける',
+    ],
+  ],
+  '瞑想・マインドフルネス': [
+    [
+      '通知に反応した瞬間と、内容を理解した瞬間は同じか',
+      '音と画面を分けた身近な観察方法を示し、注意について医学的な結論は出さない',
+    ],
+    [
+      '考えを消すことと、考えに名前を付けることはどう違うか',
+      '同じ小さな心配事への二つの応答を具体例にし、効能は主張しない',
+    ],
+    [
+      '目を閉じる前と後では、部屋の音をいくつ拾えるか',
+      '短い観察で音源の数と印象を分け、未実施ならやり方のみ示す',
+    ],
+  ],
+  ジャーナリング: [
+    [
+      '一行の日記を「見た事実」と「そう思った理由」に分けると何が残るか',
+      '同じ出来事の二種類の記録を例示し、解釈を観察と区別する',
+    ],
+    [
+      '一週間後に読み返すなら、感想と時刻のどちらが役に立つか',
+      '同じ場面を二つの書式で記し、どんな問いに各書式が答えられるかを比べる',
+    ],
+    [
+      '翌日の自分が読み違えないメモには、どんな前提が必要か',
+      '代名詞の多い一行を対象・時刻・未確定事項が分かる書き方に直して比べる',
+    ],
+  ],
+  自己成長: [
+    [
+      '素数の先頭はなぜ上限を倍にしただけで「1」に偏るのか',
+      '100万以下と200万以下を同じ方法で数え、観測範囲と一般則を分ける',
+    ],
+    [
+      '手順を覚えたことと、失敗箇所を見つけられることは同じか',
+      '一つだけ条件を変えた身近な作業で、丸暗記と原因切り分けを比較する',
+    ],
+    [
+      '道順を人に説明するつもりで歩くと、何を覚えておく必要があるか',
+      '地図で距離・目印・分岐を分け、説明に必要な情報を確認する',
+    ],
+    [
+      '抽選の見せ方を変えると、同じ確率でも選び方が違って見えるのはなぜか',
+      '同じ確率を分数と具体例で示し、実際の行動についてはデータ無しに断定しない',
+    ],
+  ],
+  'AI・テクノロジー': [
+    [
+      '同じ質問でも「分からなければそう言って」を足すと、AIの答えをどう検証できるか',
+      '答えの分かる問いと分からない問いを用意し、正答・棄権・推測を分けて比べる',
+    ],
+    [
+      'コピーした文章が長いとき、AIに全文を渡すより必要な節だけ渡す方が確かめやすいか',
+      '一つの公開文書で同じ問いを比較し、引用箇所まで戻れるかを判定する',
+    ],
+    [
+      '文字起こしで句読点が変わるだけで、発言の意味はどこまで変わるか',
+      '自作の短い発言で二つの句読点を比較し、外部の個人データは使わない',
+    ],
+  ],
+};
+
+function datedWithin(today: string, date: string, maxDays: number): boolean {
+  const age = daysBetween(today, date);
+  return Number.isFinite(age) && age >= 0 && age <= maxDays;
+}
+
 export function generateCandidates(
   pulse: FinancePulse | null,
   radar: TrendRadar | null,
   priority: ThemePriority[],
   limit = 12,
+  today = radar?.capturedAt ?? pulse?.capturedAt ?? new Date().toISOString().slice(0, 10),
 ): TopicCandidate[] {
-  const out: Omit<TopicCandidate, 'id'>[] = [];
-  const predicates = new Set(pulse?.predicates ?? []);
-
-  for (const rule of FINANCE_RULES) {
-    if (!predicates.has(rule.when)) continue;
-    out.push({
-      theme: rule.theme,
+  const timely: Omit<TopicCandidate, 'id'>[] = [];
+  const predicates = new Set(pulse?.capturedAt === today ? pulse.predicates : []);
+  const marketRule = FINANCE_RULES.find((r) => predicates.has(r.when));
+  if (marketRule && pulse) {
+    timely.push({
+      theme: marketRule.theme,
       source: 'finance',
-      hook: rule.hook,
+      hook: marketRule.hook,
       why: [
-        rule.when,
-        ...(pulse?.portfolio ? [`assetlog ${pulse.portfolio.asOf}`] : []),
-        ...(pulse?.market ? ['QAIZ'] : []),
+        marketRule.when,
+        ...(pulse.portfolio ? [`assetlog ${pulse.portfolio.asOf}`] : []),
+        ...(pulse.market
+          ? [`QAIZ ${pulse.market.generatedAt ?? pulse.capturedAt}（取得日と観測日は区別）`]
+          : []),
       ],
     });
   }
-
-  for (const signal of (radar?.tech ?? []).slice(0, 3)) {
-    out.push({
+  const seenTitles = new Set<string>();
+  const seenUrls = new Set<string>();
+  for (const signal of radar?.tech ?? []) {
+    const title = signal.title.trim().replace(/\s+/g, ' ');
+    const titleKey = title
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]/gu, '');
+    let url: URL;
+    try {
+      url = new URL(signal.url);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== 'https:' || !titleKey || !datedWithin(today, signal.date, 3)) continue;
+    url.hash = '';
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^utm_/i.test(key)) url.searchParams.delete(key);
+    }
+    url.searchParams.sort();
+    const urlKey = url.origin + url.pathname.replace(/\/$/, '') + url.search;
+    if (seenTitles.has(titleKey) || seenUrls.has(urlKey)) continue;
+    seenTitles.add(titleKey);
+    seenUrls.add(urlKey);
+    timely.push({
       theme: 'AI・テクノロジー',
       source: 'tech',
-      hook: `「${signal.title}」が、ふつうの個人の毎日の何を変えるか`,
+      hook: `「${title}」は何を示したのか。従来との差を一次資料で切り分ける`,
       why: [
-        `${signal.source}${signal.score != null ? ` ${signal.score}pt` : ''}`,
-        signal.url,
-      ].filter(Boolean),
+        `${signal.date} / ${signal.source}`,
+        url.href,
+        '検証: 一次資料で主張、比較対象、限界を確認する。裏付けられない効果は書かない',
+      ],
     });
+    if (seenTitles.size === 2) break;
   }
 
-  // テーマ残高（いちばん書いていない順）。財務・技術の候補が無い日でも、選定は止まらない。
-  for (const p of priority.slice(0, 4)) {
-    out.push({
-      theme: p.theme,
-      source: 'balance',
-      hook: `「${p.theme}」の中で、今日この日にしか起きなかった具体的な出来事`,
-      why: [`theme-balance score=${p.score}`],
-    });
-  }
-
-  return out.slice(0, limit).map((c, i) => ({ ...c, id: `c${String(i + 1).padStart(2, '0')}` }));
+  // 一巡目は各テーマ1件。候補枠が少ない日でも時事ネタで埋め切らない。
+  const themes = Object.keys(EDITORIAL_PITCHES).sort(
+    (a, b) =>
+      (priority.find((p) => p.theme === a)?.score ?? 0) -
+      (priority.find((p) => p.theme === b)?.score ?? 0),
+  );
+  const day = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000) || 0;
+  const evergreen = [0, 1, 2, 3].flatMap((round) =>
+    themes.flatMap((theme) => {
+      const pitches = EDITORIAL_PITCHES[theme];
+      if (round >= pitches.length) return [];
+      const [hook, evidence] =
+        pitches[(((day + round) % pitches.length) + pitches.length) % pitches.length];
+      return [{ theme, source: 'balance' as const, hook, why: [`検証: ${evidence}`] }];
+    }),
+  );
+  const reserve = Math.min(4, limit);
+  return [...evergreen.slice(0, reserve), ...timely, ...evergreen.slice(reserve)]
+    .slice(0, limit)
+    .map((c, i) => ({ ...c, id: `c${String(i + 1).padStart(2, '0')}` }));
 }
 
 // ─── 2 + 3. Symbolic review ─────────────────────────────────────
@@ -208,7 +358,11 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 }
 
-const SOURCE_SALIENCE: Record<CandidateSource, number> = { finance: 0.0, tech: 0.55, balance: 0.3 };
+const SOURCE_SALIENCE: Record<CandidateSource, number> = {
+  finance: 0.0,
+  tech: 0.55,
+  balance: 0.55,
+};
 
 export function reviewCandidates(
   candidates: TopicCandidate[],
@@ -291,11 +445,11 @@ export function reviewCandidates(
     }
 
     const rule = FINANCE_RULES.find((r) => c.source === 'finance' && r.hook === c.hook);
-    const salience = rule ? rule.weight : SOURCE_SALIENCE[c.source];
+    const salience = rule ? Math.min(rule.weight, 0.55) : SOURCE_SALIENCE[c.source];
     const features = {
       deficit: round3(deficitOf(c.theme)),
       salience: round3(salience),
-      novelty: round3(1 - maxSim),
+      novelty: round3(1 - Math.max(maxSim, sem?.similarity ?? 0)),
     };
     accepted.push({
       ...c,

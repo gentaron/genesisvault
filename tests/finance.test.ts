@@ -277,6 +277,27 @@ describe('collectFinancePulse / runKaia (fetch stubbed)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('does not use a prior snapshot for publishing when the live endpoint is blocked', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gv-fin-publish-'));
+    try {
+      vi.stubEnv('QAIZ_BASE_URL', 'https://qaiz.example.workers.dev');
+      const now = new Date('2026-10-10T12:00:00Z');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(overviewBody, { status: 200 })),
+      );
+      await saveFinancePulse(dir, await collectFinancePulse(new Date('2026-10-09T12:00:00Z')));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('', { status: 451 })),
+      );
+      expect(await runKaia(dir, now, { allowCache: false })).toBeNull();
+      expect((await loadFinancePulse(dir))?.market?.trend).toBe('bear');
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('falls back to a fresh snapshot, then to null', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gv-fin-'));
     vi.stubEnv('QAIZ_BASE_URL', '');
