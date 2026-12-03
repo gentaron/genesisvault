@@ -124,12 +124,13 @@ export function buildFinanceBrief(pulse: FinancePulse | null): string {
 
   const m = pulse.market;
   if (m) {
+    const sourceTime = m.generatedAt ?? `取得日 ${pulse.capturedAt}・観測日は不明`;
     const terrain = [
       m.trend ? TREND_JA[m.trend] : null,
       m.volatility ? `値動きは${VOL_JA[m.volatility]}` : null,
       m.riskAppetite ? RISK_JA[m.riskAppetite] : null,
     ].filter(Boolean);
-    if (terrain.length) lines.push(`外の地形（QAIZ）: ${terrain.join('、')}`);
+    if (terrain.length) lines.push(`外の地形（QAIZ、${sourceTime}）: ${terrain.join('、')}`);
     if (m.strongest.length) {
       lines.push(
         `  1週間で強かった: ${m.strongest.map((s) => `${labelWithRegion(s.region, s.name)} ${signed(s.r1wPct)}`).join('、')}`,
@@ -219,7 +220,11 @@ export function isPulseFresh(pulse: FinancePulse | null, now = new Date()): bool
   return age >= 0 && age <= FINANCE_CONFIG.maxCacheAgeDays;
 }
 
-export async function runKaia(rootDir: string, now = new Date()): Promise<FinancePulse | null> {
+export async function runKaia(
+  rootDir: string,
+  now = new Date(),
+  { allowCache = true }: { allowCache?: boolean } = {},
+): Promise<FinancePulse | null> {
   console.log('\n💹 [VE-011] Kaia Brennan (Treasurer): QAIZ を読んでいます…');
   if (!FINANCE_CONFIG.enabled) {
     console.log('  ⏭️  finance.enabled=false のためスキップします');
@@ -237,6 +242,11 @@ export async function runKaia(rootDir: string, now = new Date()): Promise<Financ
     for (const note of pulse.notes) console.log(`  ⚠️  ${note}`);
     console.log(`  ✅ 記号の事実: ${pulse.predicates.join(', ') || '（なし）'}`);
     return pulse;
+  }
+
+  if (!allowCache) {
+    console.log('  ⏭️  公開用の記事には過去の市場スナップショットを使いません');
+    return null;
   }
 
   const cached = await loadFinancePulse(rootDir);

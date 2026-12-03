@@ -63,23 +63,30 @@ const ctx = (over: Partial<SymbolicContext> = {}): SymbolicContext => ({
 });
 
 describe('symbolic layer', () => {
-  it('builds finance, tech and balance candidates with stable ids', () => {
+  it('keeps stable ids and lets one relevant finance pitch compete with evergreen topics', () => {
     const cands = generateCandidates(pulse, null, priority, 12);
-    expect(cands.map((c) => c.source)).toEqual([
-      'finance',
-      'finance',
-      'balance',
-      'balance',
-      'balance',
-      'balance',
-    ]);
+    expect(cands).toHaveLength(12);
     expect(cands[0].id).toBe('c01');
-    expect(cands[0].why).toContain('portfolio.drawdown');
+    expect(cands.filter((c) => c.source === 'finance').map((c) => c.why[0])).toEqual([
+      'portfolio.drawdown',
+    ]);
   });
 
   it('rejects forbidden themes, cooled themes and near-duplicates with a reason', () => {
     const cands = generateCandidates(pulse, null, priority, 12);
-    const { accepted, rejected } = reviewCandidates(cands, ctx());
+    const { accepted, rejected } = reviewCandidates(
+      [
+        ...cands,
+        {
+          id: 'forbidden-control',
+          theme: '貯金・節約',
+          hook: '禁止テーマの対照',
+          source: 'balance',
+          why: [],
+        },
+      ],
+      ctx(),
+    );
     const rules = Object.fromEntries(rejected.map((r) => [r.candidate.theme, r.rule]));
     expect(rules['貯金・節約']).toBe('forbidden_term');
     expect(rules['瞑想・マインドフルネス']).toBe('theme_cooldown');
@@ -89,7 +96,7 @@ describe('symbolic layer', () => {
 
   it('rejects a hook too close to an already-published title', () => {
     const cands = generateCandidates(pulse, null, priority, 12);
-    const target = cands.find((c) => c.theme === '投資・資産形成') ?? cands[0];
+    const target = cands.find((c) => c.theme === '読書') ?? cands[0];
     const { rejected } = reviewCandidates(cands, ctx({ publishedTitles: [target.hook] }));
     expect(rejected.find((r) => r.candidate.id === target.id)?.rule).toBe('too_similar');
   });
@@ -400,7 +407,7 @@ describe('semantic duplicate (EmbeddingGemma)', () => {
 
   it('rejects a paraphrase the bigram rule cannot see', () => {
     const cands = generateCandidates(pulse, null, priority, 12);
-    const target = cands.find((c) => c.theme === '投資・資産形成') ?? cands[0];
+    const target = cands.find((c) => c.theme === '読書') ?? cands[0];
     const { rejected } = reviewCandidates(
       cands,
       ctx({
@@ -417,4 +424,81 @@ describe('semantic duplicate (EmbeddingGemma)', () => {
     expect(await semanticNearest([{ id: 'c01', hook: 'x' }], ['y'], notes, {})).toBeNull();
     expect(notes.join()).toContain('Cloudflare');
   });
+});
+
+describe('editorial selection', () => {
+  it('starts with concrete, diverse editorial pitches even when financial and technology feeds are down', () => {
+    const picks = generateCandidates(null, null, priority, 6, '2026-12-03');
+    expect(new Set(picks.map((c) => c.theme)).size).toBeGreaterThanOrEqual(5);
+    expect(
+      picks.every((c) => c.source === 'balance' && c.why.some((w) => w.startsWith('検証:'))),
+    ).toBe(true);
+    expect(picks.some((c) => c.hook.includes('今日この日にしか'))).toBe(false);
+  });
+
+  it('limits a flood of technology headlines and excludes stale or unlinked items', () => {
+    const radar = {
+      capturedAt: '2026-12-03',
+      market: [],
+      degraded: false,
+      notes: [],
+      tech: [
+        {
+          source: 'arXiv',
+          title: '古い論文',
+          url: 'https://arxiv.org/abs/1234',
+          score: null,
+          date: '2026-11-01',
+        },
+        { source: 'arXiv', title: 'リンクなし', url: '', score: null, date: '2026-12-03' },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          source: 'arXiv',
+          title: `論文 ${i}`,
+          url: `https://arxiv.org/abs/${i}`,
+          score: null,
+          date: '2026-12-03',
+        })),
+      ],
+    };
+    const picks = generateCandidates(pulse, radar, priority, 12, '2026-12-03');
+    expect(picks.filter((c) => c.source === 'tech')).toHaveLength(2);
+    expect(picks.some((c) => c.source === 'finance' || /古い論文|リンクなし/.test(c.hook))).toBe(
+      false,
+    );
+  });
+});
+
+it('treats prior selected pitches as repeats even if the published headline was rewritten', async () => {
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { readRecentSelectionHooks } = await import('../src/lib/selection/select');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gv-sel-history-'));
+  try {
+    const log = path.join(dir, 'docs/selection-runs');
+    await fs.mkdir(log, { recursive: true });
+    const cards = generateCandidates(null, null, priority, 12, '2026-12-03');
+    const card = cards.find((c) => c.theme === '読書');
+    if (!card) throw new Error('expected a reading pitch');
+    await fs.writeFile(
+      path.join(log, '2026-11.md'),
+      `
+## 2026-11-30 — symbolic
+- 採用: ${card.id} [${card.theme}] ${card.hook}
+## 2026-11-29 — symbolic [観測のみ（記事は既にあり）]
+- 採用: c99 [読書] 未公開の企画
+## 2026-11-01 — symbolic
+- 採用: c98 [読書] 期間外
+`,
+    );
+    const prior = await readRecentSelectionHooks(dir, '2026-12-03');
+    expect(prior).toEqual([card.hook]);
+    const { rejected } = reviewCandidates(
+      cards,
+      ctx({ today: '2026-12-03', publishedTitles: prior }),
+    );
+    expect(rejected.find((r) => r.candidate.id === card.id)?.rule).toBe('too_similar');
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });

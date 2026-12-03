@@ -80,7 +80,7 @@ import {
   saveFinancePulse,
 } from '../src/lib/finance/pulse.ts';
 import { generateCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
-import { runJuno, buildSelectionBrief, appendSelectionLog } from '../src/lib/selection/select.ts';
+import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelectionHooks } from '../src/lib/selection/select.ts';
 import { semanticNearest } from '../src/lib/selection/semantic.ts';
 import { generateIllustration } from '../src/lib/art/illustrate.ts';
 import { findIllustration } from '../src/lib/art/resolve.ts';
@@ -473,7 +473,7 @@ async function illustrate(slug, title, tags, dryRun, body = '') {
 }
 
 async function reportStages(mode) {
-  const label = { publish: '新規投稿', observe: '観測（記事は既にあり）', 'dry-run': 'DRY RUN' }[mode] ?? mode;
+  const label = { publish: '新規投稿', observe: '観測（記事は既にあり）', hold: '選定見送り', 'dry-run': 'DRY RUN' }[mode] ?? mode;
   console.log('');
   console.log('═══════════════════════════════════════════════════');
   console.log(`🧾 工程の記録 — ${todayISO()} / ${label}`);
@@ -591,7 +591,7 @@ async function main() {
   // 金額は持たず、変化率と記号の事実だけ。fail-soft（取れなければ無しで書く）。
   let financePulse = null;
   try {
-    financePulse = await runKaia(ROOT_DIR);
+    financePulse = await runKaia(ROOT_DIR, new Date(), { allowCache: false });
     if (financePulse && !DRY_RUN) await saveFinancePulse(ROOT_DIR, financePulse);
     if (financePulse) {
       logAgent('VE-011', 'Kaia Brennan', 'pulse_collected', financePulse.predicates.join(',') || 'none');
@@ -694,7 +694,9 @@ async function main() {
         publishedTitles = db.titles ?? [];
       } catch { /* 既出見出しの写しが無くても選定は続ける */ }
 
-      const candidates = generateCandidates(financePulse, trendRadar, priorityList, SELECTION_CONFIG.maxCandidates);
+      const selectionDate = todayISO();
+      const priorHooks = await readRecentSelectionHooks(ROOT_DIR, selectionDate);
+      const candidates = generateCandidates(financePulse, trendRadar, priorityList, SELECTION_CONFIG.maxCandidates, selectionDate);
       const recentPosts = [...pastArticles]
         .sort((a, b) => b.date.localeCompare(a.date))
         .map(a => ({ date: a.date, title: a.title }));
@@ -703,7 +705,7 @@ async function main() {
       const semanticNotes = [];
       const semantic = await semanticNearest(
         candidates,
-        [...recentPosts.map(p => p.title), ...publishedTitles],
+        [...priorHooks, ...recentPosts.map(p => p.title), ...publishedTitles],
         semanticNotes,
       );
       console.log(`  🧬 意味の既出チェック（EmbeddingGemma）: ${semantic ? '✅' : `⏭️ ${semanticNotes.join(' / ') || '無効'}`}`);
@@ -718,16 +720,16 @@ async function main() {
         recentPosts,
         semantic: semantic ?? undefined,
         maxSemanticSimilarity: SELECTION_CONFIG.semantic.maxSimilarity,
-        publishedTitles,
+        publishedTitles: [...priorHooks, ...publishedTitles],
         // qualityGate.forbiddenTopics はスキーマ未宣言で PIPELINE_CONFIG からは落ちる（LM-018）。
         // 選定では生の JSON から読んで、禁止語を含む候補を記号側で落とす。
         forbiddenTerms: rawPipelineConfig.qualityGate?.forbiddenTopics?.terms ?? [],
         themeCooldownDays: SELECTION_CONFIG.themeCooldownDays,
         maxTitleSimilarity: SELECTION_CONFIG.maxTitleSimilarity,
-        today: todayISO(),
+        today: selectionDate,
       });
       console.log(`  🔣 記号の規則: 候補 ${candidates.length}件 → 通過 ${accepted.length}件 / 落選 ${rejected.length}件`);
-      selection = await runJuno(todayISO(), accepted, rejected, trendBrief);
+      selection = await runJuno(selectionDate, accepted, rejected, '');
       if (selection) {
         logAgent('VE-012', 'Juno Albrecht', `selected_by_${selection.method}`, `${selection.winner.theme} | ${selection.winner.hook}`);
         // 観測モードの選定は「今日書くなら何を選んだか」の記録。同じ日に何度走っても1件だけ残す。
@@ -744,8 +746,8 @@ async function main() {
           : `記号の規則を通った候補なし（落選 ${rejected.length}件）`,
       );
     } catch (err) {
-      stage('VE-012 Juno', 'テーマ選定', 'warn', `失敗: ${err.message?.substring(0, 80)} — Nova に戻す`);
-      console.warn(`  ⚠️  Arbiter failed: ${err.message?.substring(0, 120)} — Nova の選定に戻します`);
+      stage('VE-012 Juno', 'テーマ選定', 'warn', `失敗: ${err.message?.substring(0, 80)} — 新規投稿は見送る`);
+      console.warn(`  ⚠️  Arbiter failed: ${err.message?.substring(0, 120)} — 新規投稿は見送ります`);
     }
   } else {
     stage('VE-012 Juno', 'テーマ選定', 'skip', process.env.GV_THEME ? `手動テーマ指定（GV_THEME=${process.env.GV_THEME}）` : 'selection.enabled=false');
@@ -769,6 +771,12 @@ async function main() {
     return;
   }
 
+  if (!process.env.GV_THEME && SELECTION_CONFIG.enabled && !selection) {
+    stage('VE-005〜006 Nova→Iris', '執筆・品質ゲート・継続性ゲート', 'skip', '選定を通った企画がないため、新規投稿を見送る');
+    await reportStages('hold');
+    return;
+  }
+
   // ── IDEAZ の型 ─────────────────────────────────────────────────
   let format = { writer: '', title: '', editor: '' };
   if (isIdeazFormat()) {
@@ -787,7 +795,7 @@ async function main() {
 
   try {
     // ── Agent 0: Balancer (Nova) ──────────────────────────
-    // Juno が選んだ日は Juno のテーマ。選べなかった日だけ Nova に戻る。
+    // Juno が有効な日は選定済みのテーマだけ。Nova は Juno を無効にした設定の代替。
     const assignedTheme = process.env.GV_THEME
       ? process.env.GV_THEME
       : selection
