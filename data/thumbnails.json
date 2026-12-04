@@ -2972,6 +2972,20 @@
         "読書": 2,
         "散歩・日常": 15
       }
+    },
+    {
+      "slug": "2026-12-04-post-1vjiyj",
+      "date": "2026-12-04",
+      "theme": "ジャーナリング",
+      "sceneId": "cafe-notes",
+      "prompt": "a cafe table with a notebook, a latte and morning sunlight, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "投資・資産形成": 1,
+        "瞑想・マインドフルネス": 1,
+        "ジャーナリング": 11,
+        "散歩・日常": 8,
+        "暗号資産": 2
+      }
     }
   ]
 }

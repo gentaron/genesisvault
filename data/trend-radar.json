@@ -1,60 +1,60 @@
 {
-  "capturedAt": "2026-12-03",
+  "capturedAt": "2026-12-04",
   "tech": [
     {
       "source": "Hacker News",
       "title": "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth",
       "url": "https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html",
-      "score": 889,
+      "score": 992,
       "date": "2026-12-02"
     },
     {
       "source": "Hacker News",
-      "title": "Objections to \"AI\"",
-      "url": "https://eugenrochko.com/robots",
-      "score": 486,
-      "date": "2026-12-02"
+      "title": "I quit big tech to build with AI",
+      "url": "https://drawsolve.com/blog/building-with-ai",
+      "score": 814,
+      "date": "2026-12-04"
     },
     {
       "source": "Hacker News",
-      "title": "Code-driven AI illustrations are more useful than images from image models",
-      "url": "https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/",
-      "score": 454,
-      "date": "2026-12-02"
-    },
-    {
-      "source": "Hacker News",
-      "title": "The bitter lesson ate your AI factory",
-      "url": "https://zmievsa.org/posts/the-bitter-lesson-ate-your-ai-factory/",
-      "score": 390,
-      "date": "2026-12-02"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Anatomy of an AI Kill Chain",
+      "title": "A fictional, and simplified, account of an AI-enabled attack",
       "url": "https://ai-killchain.airwars.org",
-      "score": 319,
+      "score": 545,
       "date": "2026-12-03"
     },
     {
       "source": "Hacker News",
-      "title": "Michael Levin's \"Platonic Space Hypothesis\" aims to explain emergent behavior",
-      "url": "https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/",
-      "score": 265,
-      "date": "2026-12-01"
+      "title": "Google sent me to collections: GCP's 20-min AI alert fired 10h late ($76K bill)",
+      "url": "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/",
+      "score": 469,
+      "date": "2026-12-04"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Did AI rediscover a cryptographic attack NSA had known since 2015?",
+      "url": "https://an.dywa.ng/ecc.html",
+      "score": 459,
+      "date": "2026-12-04"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Intellectual Debt After Generative AI",
+      "url": "https://www.noemamag.com/intellectual-debt-after-generative-ai/",
+      "score": 354,
+      "date": "2026-12-04"
     }
   ],
   "market": [
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7401.259765625,
-      "changePct1d": 0,
-      "changePct5d": 2.8,
-      "sma20": 7374.96,
-      "aboveSma20": true,
-      "direction": "上昇",
-      "asOf": "2026-12-02"
+      "close": 7307.60009765625,
+      "changePct1d": -1.3,
+      "changePct5d": 0.1,
+      "sma20": 7358.52,
+      "aboveSma20": false,
+      "direction": "横ばい",
+      "asOf": "2026-12-04"
     },
     {
       "symbol": "^nkx",
@@ -70,28 +70,29 @@
     {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 160.35800170898438,
-      "changePct1d": -0.2,
-      "changePct5d": 0.7,
-      "sma20": 159.3,
+      "close": 160.6750030517578,
+      "changePct1d": 0.1,
+      "changePct5d": 0.9,
+      "sma20": 159.47,
       "aboveSma20": true,
       "direction": "横ばい",
-      "asOf": "2026-12-03"
+      "asOf": "2026-12-04"
     },
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 51774.19921875,
-      "changePct1d": -12.1,
-      "changePct5d": -12.7,
-      "sma20": 60745.27,
+      "close": 48950.828125,
+      "changePct1d": -7.2,
+      "changePct5d": -18.4,
+      "sma20": 60035.74,
       "aboveSma20": false,
       "direction": "下落",
-      "asOf": "2026-12-03"
+      "asOf": "2026-12-04"
     }
   ],
   "degraded": true,
   "notes": [
+    "Hacker News に該当なし: robotics",
     "InfoCollect KB 取得失敗: manifest",
     "相場データは Yahoo で代替: S&P500",
     "相場データは Yahoo で代替: 日経平均",
