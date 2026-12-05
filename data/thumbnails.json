@@ -2986,6 +2986,18 @@
         "散歩・日常": 8,
         "暗号資産": 2
       }
+    },
+    {
+      "slug": "2026-12-05-post-d2uguu",
+      "date": "2026-12-05",
+      "theme": "ジャーナリング",
+      "sceneId": "notebook-pen",
+      "prompt": "an open notebook with a fountain pen on a linen tablecloth, warm lamp light, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "瞑想・マインドフルネス": 6,
+        "ジャーナリング": 20,
+        "散歩・日常": 2
+      }
     }
   ]
 }

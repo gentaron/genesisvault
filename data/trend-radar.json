@@ -1,46 +1,46 @@
 {
-  "capturedAt": "2026-12-04",
+  "capturedAt": "2026-12-05",
   "tech": [
     {
       "source": "Hacker News",
-      "title": "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth",
-      "url": "https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html",
-      "score": 992,
-      "date": "2026-12-02"
+      "title": "Did AI rediscover a cryptographic attack NSA had known since 2015?",
+      "url": "https://an.dywa.ng/ecc.html",
+      "score": 971,
+      "date": "2026-12-04"
     },
     {
       "source": "Hacker News",
       "title": "I quit big tech to build with AI",
       "url": "https://drawsolve.com/blog/building-with-ai",
-      "score": 814,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "A fictional, and simplified, account of an AI-enabled attack",
-      "url": "https://ai-killchain.airwars.org",
-      "score": 545,
-      "date": "2026-12-03"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Google sent me to collections: GCP's 20-min AI alert fired 10h late ($76K bill)",
-      "url": "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/",
-      "score": 469,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Did AI rediscover a cryptographic attack NSA had known since 2015?",
-      "url": "https://an.dywa.ng/ecc.html",
-      "score": 459,
+      "score": 862,
       "date": "2026-12-04"
     },
     {
       "source": "Hacker News",
       "title": "Intellectual Debt After Generative AI",
       "url": "https://www.noemamag.com/intellectual-debt-after-generative-ai/",
-      "score": 354,
+      "score": 666,
+      "date": "2026-12-04"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Google sent me to collections: GCP's 20-min AI alert fired 10h late ($76K bill)",
+      "url": "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/",
+      "score": 610,
+      "date": "2026-12-04"
+    },
+    {
+      "source": "Hacker News",
+      "title": "OpenAI Is Struggling to Raise Capital: \"Air has come out of the bubble\"",
+      "url": "https://futurism.com/artificial-intelligence/openai-financial-trouble",
+      "score": 366,
+      "date": "2026-12-04"
+    },
+    {
+      "source": "Hacker News",
+      "title": "How I almost found the eMudhra d=4 Private Key",
+      "url": "https://blog.hboeck.de/archives/910-How-I-almost-found-the-eMudhra-d4-Private-Key.html",
+      "score": 363,
       "date": "2026-12-04"
     }
   ],
@@ -48,10 +48,10 @@
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7307.60009765625,
-      "changePct1d": -1.3,
-      "changePct5d": 0.1,
-      "sma20": 7358.52,
+      "close": 7297.06982421875,
+      "changePct1d": -1.5,
+      "changePct5d": 0,
+      "sma20": 7358,
       "aboveSma20": false,
       "direction": "横ばい",
       "asOf": "2026-12-04"
@@ -59,21 +59,21 @@
     {
       "symbol": "^nkx",
       "label": "日経平均",
-      "close": 61609.8984375,
-      "changePct1d": 1.6,
-      "changePct5d": 7.1,
-      "sma20": 59446.07,
+      "close": 59944.73046875,
+      "changePct1d": -2.7,
+      "changePct5d": 2.1,
+      "sma20": 59389.41,
       "aboveSma20": true,
       "direction": "上昇",
-      "asOf": "2026-12-03"
+      "asOf": "2026-12-04"
     },
     {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 160.6750030517578,
-      "changePct1d": 0.1,
-      "changePct5d": 0.9,
-      "sma20": 159.47,
+      "close": 160.93499755859375,
+      "changePct1d": 0.2,
+      "changePct5d": 1,
+      "sma20": 159.48,
       "aboveSma20": true,
       "direction": "横ばい",
       "asOf": "2026-12-04"
@@ -81,13 +81,13 @@
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 48950.828125,
-      "changePct1d": -7.2,
-      "changePct5d": -18.4,
-      "sma20": 60035.74,
+      "close": 43196.640625,
+      "changePct1d": -4.8,
+      "changePct5d": -27.4,
+      "sma20": 58750.69,
       "aboveSma20": false,
       "direction": "下落",
-      "asOf": "2026-12-04"
+      "asOf": "2026-12-05"
     }
   ],
   "degraded": true,
