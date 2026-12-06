@@ -2998,6 +2998,18 @@
         "ジャーナリング": 20,
         "散歩・日常": 2
       }
+    },
+    {
+      "slug": "2026-12-06-post-jvl20f",
+      "date": "2026-12-06",
+      "theme": "AI・テクノロジー",
+      "sceneId": "terminal-window",
+      "prompt": "a minimal laptop on a desk by a window, abstract light patterns on the screen, no text, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 2,
+        "散歩・日常": 2,
+        "AI・テクノロジー": 18
+      }
     }
   ]
 }

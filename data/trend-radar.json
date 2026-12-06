@@ -1,47 +1,47 @@
 {
-  "capturedAt": "2026-12-05",
+  "capturedAt": "2026-12-06",
   "tech": [
     {
       "source": "Hacker News",
-      "title": "Did AI rediscover a cryptographic attack NSA had known since 2015?",
-      "url": "https://an.dywa.ng/ecc.html",
-      "score": 971,
+      "title": "Making Open-Source Models Reliable Research Assistants for Mathematicians",
+      "url": "https://hy.tencent.ai/research/hymath?langVersion=en",
+      "score": 540,
+      "date": "2026-12-06"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Mistral Vibe: The coding agent for chonky codebases",
+      "url": "https://mistral.ai/products/vibe/",
+      "score": 474,
+      "date": "2026-12-05"
+    },
+    {
+      "source": "Hacker News",
+      "title": "LLM UI Smells and How to Avoid Them",
+      "url": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
+      "score": 411,
+      "date": "2026-12-06"
+    },
+    {
+      "source": "Hacker News",
+      "title": "MAI Transcribe 2.5: The new frontier of speech recognition",
+      "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
+      "score": 381,
+      "date": "2026-12-06"
+    },
+    {
+      "source": "Hacker News",
+      "title": "How to find and upgrade SSH and PGP keys using P‑256, ED25519, and Curve25519",
+      "url": "https://sethmlarson.dev/how-to-find-and-upgrade-256-bit-curve-keys",
+      "score": 355,
       "date": "2026-12-04"
     },
     {
       "source": "Hacker News",
-      "title": "I quit big tech to build with AI",
-      "url": "https://drawsolve.com/blog/building-with-ai",
-      "score": 862,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Intellectual Debt After Generative AI",
-      "url": "https://www.noemamag.com/intellectual-debt-after-generative-ai/",
-      "score": 666,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Google sent me to collections: GCP's 20-min AI alert fired 10h late ($76K bill)",
-      "url": "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/",
-      "score": 610,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "OpenAI Is Struggling to Raise Capital: \"Air has come out of the bubble\"",
-      "url": "https://futurism.com/artificial-intelligence/openai-financial-trouble",
-      "score": 366,
-      "date": "2026-12-04"
-    },
-    {
-      "source": "Hacker News",
-      "title": "How I almost found the eMudhra d=4 Private Key",
-      "url": "https://blog.hboeck.de/archives/910-How-I-almost-found-the-eMudhra-d4-Private-Key.html",
-      "score": 363,
-      "date": "2026-12-04"
+      "title": "Make Me a Million-Bench: a benchmark where AIs build companies in the real world",
+      "url": "https://andonlabs.com/evals/mmm-bench",
+      "score": 278,
+      "date": "2026-12-05"
     }
   ],
   "market": [
@@ -81,13 +81,13 @@
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 43196.640625,
-      "changePct1d": -4.8,
-      "changePct5d": -27.4,
-      "sma20": 58750.69,
+      "close": 45952.7109375,
+      "changePct1d": 6.8,
+      "changePct5d": -22.9,
+      "sma20": 57796.62,
       "aboveSma20": false,
       "direction": "下落",
-      "asOf": "2026-12-05"
+      "asOf": "2026-12-06"
     }
   ],
   "degraded": true,
