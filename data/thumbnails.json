@@ -3010,6 +3010,18 @@
         "散歩・日常": 2,
         "AI・テクノロジー": 18
       }
+    },
+    {
+      "slug": "2026-12-08-post-x0c2ep",
+      "date": "2026-12-08",
+      "theme": "散歩・日常",
+      "sceneId": "park-path",
+      "prompt": "a tree-lined path in a quiet city park in the early morning, long shadows, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 1,
+        "瞑想・マインドフルネス": 2,
+        "散歩・日常": 8
+      }
     }
   ]
 }

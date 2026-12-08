@@ -1,98 +1,97 @@
 {
-  "capturedAt": "2026-12-06",
+  "capturedAt": "2026-12-08",
   "tech": [
     {
       "source": "Hacker News",
-      "title": "Making Open-Source Models Reliable Research Assistants for Mathematicians",
-      "url": "https://hy.tencent.ai/research/hymath?langVersion=en",
-      "score": 540,
-      "date": "2026-12-06"
-    },
-    {
-      "source": "Hacker News",
-      "title": "Mistral Vibe: The coding agent for chonky codebases",
-      "url": "https://mistral.ai/products/vibe/",
-      "score": 474,
-      "date": "2026-12-05"
-    },
-    {
-      "source": "Hacker News",
-      "title": "LLM UI Smells and How to Avoid Them",
+      "title": "LLM UI smells and how to avoid them",
       "url": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
-      "score": 411,
+      "score": 1091,
       "date": "2026-12-06"
     },
     {
       "source": "Hacker News",
-      "title": "MAI Transcribe 2.5: The new frontier of speech recognition",
-      "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
-      "score": 381,
+      "title": "NSA weighing restrictions on AI-powered cryptography work",
+      "url": "https://www.reuters.com/world/us-nsa-weighing-restrictions-ai-powered-cryptography-work-2026-12-06/",
+      "score": 472,
       "date": "2026-12-06"
     },
     {
       "source": "Hacker News",
-      "title": "How to find and upgrade SSH and PGP keys using P‑256, ED25519, and Curve25519",
-      "url": "https://sethmlarson.dev/how-to-find-and-upgrade-256-bit-curve-keys",
-      "score": 355,
-      "date": "2026-12-04"
+      "title": "Ask HN: Is Learning a Waste of Time?",
+      "url": "https://news.ycombinator.com/item?id=50797973",
+      "score": 281,
+      "date": "2026-12-07"
     },
     {
       "source": "Hacker News",
-      "title": "Make Me a Million-Bench: a benchmark where AIs build companies in the real world",
-      "url": "https://andonlabs.com/evals/mmm-bench",
-      "score": 278,
-      "date": "2026-12-05"
+      "title": "What AI math is like: a look into the sub-n-log-n multiplication algorithm",
+      "url": "https://vitalik.eth.limo/general/2026/12/07/what_ai_math_is_like_a_look_into_the_sub-n-log-n_multiplication_algorithm.html",
+      "score": 234,
+      "date": "2026-12-07"
+    },
+    {
+      "source": "Hacker News",
+      "title": "Ask HN: Is AI \"Skill\" Irrelevant?",
+      "url": "https://news.ycombinator.com/item?id=50796504",
+      "score": 139,
+      "date": "2026-12-07"
+    },
+    {
+      "source": "Hacker News",
+      "title": "A dispute over a startup CEO’s $4.6M loan leads to wrongful-termination lawsuit",
+      "url": "https://www.inc.com/moses-jeanfrancois/robotics-startup-loaned-ceo-4-million-dollars-co-founder-questioned-it-got-fired/91447246",
+      "score": 129,
+      "date": "2026-12-07"
     }
   ],
   "market": [
     {
       "symbol": "^spx",
       "label": "S&P500",
-      "close": 7297.06982421875,
-      "changePct1d": -1.5,
-      "changePct5d": 0,
-      "sma20": 7358,
+      "close": 7222.5400390625,
+      "changePct1d": -1,
+      "changePct5d": -1.7,
+      "sma20": 7350.28,
       "aboveSma20": false,
-      "direction": "横ばい",
-      "asOf": "2026-12-04"
+      "direction": "下落",
+      "asOf": "2026-12-07"
     },
     {
       "symbol": "^nkx",
       "label": "日経平均",
-      "close": 59944.73046875,
-      "changePct1d": -2.7,
-      "changePct5d": 2.1,
-      "sma20": 59389.41,
-      "aboveSma20": true,
-      "direction": "上昇",
-      "asOf": "2026-12-04"
+      "close": 58919.01171875,
+      "changePct1d": -1.7,
+      "changePct5d": -1.9,
+      "sma20": 59463.62,
+      "aboveSma20": false,
+      "direction": "下落",
+      "asOf": "2026-12-08"
     },
     {
       "symbol": "usdjpy",
       "label": "ドル円",
-      "close": 160.93499755859375,
-      "changePct1d": 0.2,
-      "changePct5d": 1,
-      "sma20": 159.48,
+      "close": 160.29600524902344,
+      "changePct1d": -0.3,
+      "changePct5d": 0.4,
+      "sma20": 159.72,
       "aboveSma20": true,
       "direction": "横ばい",
-      "asOf": "2026-12-04"
+      "asOf": "2026-12-08"
     },
     {
       "symbol": "btcusd",
       "label": "ビットコイン",
-      "close": 45952.7109375,
-      "changePct1d": 6.8,
-      "changePct5d": -22.9,
-      "sma20": 57796.62,
+      "close": 47041.0390625,
+      "changePct1d": 1.4,
+      "changePct5d": -20.1,
+      "sma20": 56926.79,
       "aboveSma20": false,
       "direction": "下落",
-      "asOf": "2026-12-06"
+      "asOf": "2026-12-08"
     }
   ],
   "degraded": true,
   "notes": [
-    "Hacker News に該当なし: robotics",
     "InfoCollect KB 取得失敗: manifest",
     "相場データは Yahoo で代替: S&P500",
     "相場データは Yahoo で代替: 日経平均",
