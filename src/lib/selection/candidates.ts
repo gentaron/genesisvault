@@ -16,8 +16,9 @@ import { bigramSimilarity } from '../agents/continuity.js';
 import { THEME_KEYWORDS, type ThemePriority } from '../agents/shared.js';
 import type { TrendRadar } from '../agents/trends.js';
 import type { FinancePulse } from '../finance/pulse.js';
+import type { EditorialOrigin, EditorialPitch } from './editorial.js';
 
-export type CandidateSource = 'finance' | 'tech' | 'balance';
+export type CandidateSource = 'finance' | 'tech' | 'balance' | EditorialOrigin;
 
 export interface TopicCandidate {
   id: string;
@@ -27,6 +28,7 @@ export interface TopicCandidate {
   hook: string;
   /** なぜ今日この候補が出てきたか（記号の事実・出典）。 */
   why: string[];
+  requiredSource?: string;
 }
 
 export interface Rejection {
@@ -43,7 +45,7 @@ export interface ScoredCandidate extends TopicCandidate {
 export interface SymbolicContext {
   priority: ThemePriority[];
   /** 新しい順の過去記事（日付・タイトル・テーマ判定に使う）。 */
-  recentPosts: { date: string; title: string }[];
+  recentPosts: { date: string; title: string; theme?: string }[];
   /** 公開済みの他媒体の見出し（重複除け。無くてもよい）。 */
   publishedTitles?: string[];
   forbiddenTerms: string[];
@@ -266,6 +268,7 @@ export function generateCandidates(
   priority: ThemePriority[],
   limit = 12,
   today = radar?.capturedAt ?? pulse?.capturedAt ?? new Date().toISOString().slice(0, 10),
+  editorial: readonly EditorialPitch[] = [],
 ): TopicCandidate[] {
   const timely: Omit<TopicCandidate, 'id'>[] = [];
   const predicates = new Set(pulse?.capturedAt === today ? pulse.predicates : []);
@@ -338,7 +341,12 @@ export function generateCandidates(
     }),
   );
   const reserve = Math.min(4, limit);
-  return [...evergreen.slice(0, reserve), ...timely, ...evergreen.slice(reserve)]
+  return [
+    ...evergreen.slice(0, reserve),
+    ...editorial.slice(0, 5),
+    ...timely,
+    ...evergreen.slice(reserve),
+  ]
     .slice(0, limit)
     .map((c, i) => ({ ...c, id: `c${String(i + 1).padStart(2, '0')}` }));
 }
@@ -361,7 +369,11 @@ function daysBetween(a: string, b: string): number {
 const SOURCE_SALIENCE: Record<CandidateSource, number> = {
   finance: 0.0,
   tech: 0.55,
-  balance: 0.55,
+  balance: 0.48,
+  infocollect: 0.7,
+  assetlog: 0.7,
+  gvkwhw: 0.7,
+  fusion: 0.78,
 };
 
 export function reviewCandidates(
@@ -386,11 +398,18 @@ export function reviewCandidates(
         const age = daysBetween(ctx.today, p.date);
         return age >= 0 && age <= ctx.themeCooldownDays;
       })
-      .map((p) => themeOfTitle(p.title))
+      .map((p) => (p.theme && THEME_NAMES.has(p.theme) ? p.theme : themeOfTitle(p.title)))
       .filter(Boolean) as string[],
   );
 
   const pastTitles = [...ctx.recentPosts.map((p) => p.title), ...(ctx.publishedTitles ?? [])];
+  // Coverage is based on observed prior publication, not on the order of seed ideas.
+  const recentThemeCount = new Map<string, number>();
+  for (const post of ctx.recentPosts) {
+    if (!datedWithin(ctx.today, post.date, 14)) continue;
+    const theme = post.theme && THEME_NAMES.has(post.theme) ? post.theme : themeOfTitle(post.title);
+    if (theme) recentThemeCount.set(theme, (recentThemeCount.get(theme) ?? 0) + 1);
+  }
   const seenHooks = new Set<string>();
 
   for (const c of candidates) {
@@ -454,7 +473,12 @@ export function reviewCandidates(
     accepted.push({
       ...c,
       features,
-      symbolic: round3(0.4 * features.deficit + 0.35 * features.salience + 0.25 * features.novelty),
+      symbolic: round3(
+        0.4 * features.deficit +
+          0.35 * features.salience +
+          0.25 * features.novelty -
+          Math.min(0.18, 0.06 * (recentThemeCount.get(c.theme) ?? 0)),
+      ),
     });
   }
 

@@ -68,19 +68,11 @@ import {
   detectRegressions,
   buildRegressionFeedback,
 } from '../src/lib/agents/continuity.ts';
-import {
-  runScout,
-  buildTrendBrief,
-  saveTrendRadar,
-} from '../src/lib/agents/trends.ts';
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
-import {
-  runKaia,
-  buildFinanceBrief,
-  saveFinancePulse,
-} from '../src/lib/finance/pulse.ts';
 import { generateCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
-import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelectionHooks } from '../src/lib/selection/select.ts';
+import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
+import { EDITORIAL_METHODS, reviewedReleases } from '../src/lib/selection/editorial.ts';
+import { editorialEvidenceIssues, hasEditorialCitation } from '../src/lib/pipeline/editorial-evidence.ts';
 import { semanticNearest } from '../src/lib/selection/semantic.ts';
 import { generateIllustration } from '../src/lib/art/illustrate.ts';
 import { findIllustration } from '../src/lib/art/resolve.ts';
@@ -562,57 +554,19 @@ async function main() {
   });
   console.log('');
 
-  // ── VE-010 Tessa (Scout): 今日の外の景色 ───────────────────────
-  // AI・最先端技術の話題と株式市場の地合いを集めて企画/執筆に渡す。
-  // fail-soft: 取れなければトレンド無しで続行する（記事は書ける）。
-  let trendRadar = null;
+  // Editorial intake is a separate lane. Old KB/RSS/market caches, QAIZ and
+  // private Assetlog rows are deliberately not read, logged or sent to models.
+  let approvedReleases = [];
   try {
-    trendRadar = await runScout(ROOT_DIR);
-    if (trendRadar && !DRY_RUN) await saveTrendRadar(ROOT_DIR, trendRadar);
-    if (trendRadar) {
-      logAgent(
-        'VE-010',
-        'Tessa Brandt',
-        'trends_collected',
-        `tech=${trendRadar.tech.length} market=${trendRadar.market.length}`,
-      );
+    const approvedFile = path.join(ROOT_DIR, 'config', 'editorial-release-approvals.json');
+    if ((await fs.stat(approvedFile)).size <= 16384) {
+      approvedReleases = reviewedReleases(JSON.parse(await fs.readFile(approvedFile, 'utf-8')), todayISO());
     }
-  } catch (err) {
-    console.warn(`  ⚠️  Scout failed: ${err.message?.substring(0, 120)}`);
-  }
-  stage(
-    'VE-010 Tessa', 'トレンド収集',
-    !trendRadar ? 'warn' : trendRadar.degraded || trendRadar.capturedAt !== todayISO() ? 'warn' : 'ok',
-    trendRadar
-      ? `${trendRadar.capturedAt !== todayISO() ? `${trendRadar.capturedAt} のスナップショットで代用 / ` : ''}技術${trendRadar.tech.length}件 / 相場${trendRadar.market.length}件${trendRadar.notes.length ? `（${trendRadar.notes.join(' / ')}）` : ''}`
-      : '取得できず',
-  );
-  // ── VE-011 Kaia (Treasurer): QAIZ と assetlog の財務パルス ────────
-  // 金額は持たず、変化率と記号の事実だけ。fail-soft（取れなければ無しで書く）。
-  let financePulse = null;
-  try {
-    financePulse = await runKaia(ROOT_DIR, new Date(), { allowCache: false });
-    if (financePulse && !DRY_RUN) await saveFinancePulse(ROOT_DIR, financePulse);
-    if (financePulse) {
-      logAgent('VE-011', 'Kaia Brennan', 'pulse_collected', financePulse.predicates.join(',') || 'none');
-    }
-  } catch (err) {
-    console.warn(`  ⚠️  Treasurer failed: ${err.message?.substring(0, 120)}`);
-  }
-  stage(
-    'VE-011 Kaia', '財務パルス（assetlog・QAIZ）',
-    financePulse && financePulse.portfolio && financePulse.market ? 'ok' : 'warn',
-    financePulse
-      ? `assetlog ${financePulse.portfolio ? '✓' : '✗'} / QAIZ ${financePulse.market ? '✓' : '✗'} / 記号: ${financePulse.predicates.join(', ') || 'なし'}`
-      : '取得できず',
-  );
-  const financeBrief = buildFinanceBrief(financePulse);
-
-  const trendBrief = [buildTrendBrief(trendRadar), financeBrief ? `【今日のお金の景色】\n${financeBrief}` : '']
-    .filter(Boolean)
-    .join('\n\n');
-  if (trendBrief) console.log(`  📡 トレンド・財務ブリーフを執筆陣へ注入します（${trendBrief.length}字）`);
-  console.log('');
+  } catch { /* missing or invalid approvals add zero release candidates */ }
+  const editorial = [...approvedReleases, ...EDITORIAL_METHODS];
+  stage('VE-010 Tessa', '記事候補の出典', 'ok',
+    `審査済みリリース ${approvedReleases.length}件 / 検証方法カード ${EDITORIAL_METHODS.length}件`);
+  const trendBrief = '';
 
   // ── Continuity subsystem (過去記事整合性) ──────────────────────
   // VE-004 Vera (Researcher) → VE-007 Edda (Summarizer) で台帳を構築し、
@@ -695,11 +649,17 @@ async function main() {
       } catch { /* 既出見出しの写しが無くても選定は続ける */ }
 
       const selectionDate = todayISO();
-      const priorHooks = await readRecentSelectionHooks(ROOT_DIR, selectionDate);
-      const candidates = generateCandidates(financePulse, trendRadar, priorityList, SELECTION_CONFIG.maxCandidates, selectionDate);
+      const history = await readRecentSelections(ROOT_DIR, selectionDate);
+      const publishedDays = new Set(pastArticles.map(a => a.date));
+      // A selected-but-withheld pitch is not a published category.
+      const publishedSelection = new Map(history
+        .filter(h => h.date < selectionDate && publishedDays.has(h.date))
+        .map(h => [h.date, h.theme]));
+      const priorHooks = history.map(h => h.hook);
+      const candidates = generateCandidates(null, null, priorityList, SELECTION_CONFIG.maxCandidates, selectionDate, editorial);
       const recentPosts = [...pastArticles]
         .sort((a, b) => b.date.localeCompare(a.date))
-        .map(a => ({ date: a.date, title: a.title }));
+        .map(a => ({ date: a.date, title: a.title, theme: publishedSelection.get(a.date) }));
 
       // EmbeddingGemma（Workers AI 無料枠）で、言い換えの既出を意味で見分ける。取れなければ字面だけで続ける。
       const semanticNotes = [];
@@ -737,7 +697,7 @@ async function main() {
           await appendSelectionLog(ROOT_DIR, todayISO(), selection, observeOnly ? '観測のみ（記事は既にあり）' : '');
         }
       }
-      const systemOne = selection && (selection.method === 'clef' || selection.method === 'jev');
+      const systemOne = selection && (selection.method === 'clef' || selection.method === 'jev' || selection.method === 'd1-local');
       stage(
         'VE-012 Juno', `テーマ選定${observeOnly ? '（観測のみ）' : ''}`,
         !selection ? 'warn' : systemOne ? 'ok' : 'warn',
@@ -815,7 +775,8 @@ async function main() {
       console.log(`  🧠 過去に採用した記事${recalledMemories.length}件を参考情報として渡します:`);
       for (const m of recalledMemories) console.log(`     - ${m.date}「${m.title}」`);
     }
-    const selectionSection = selectionBrief ? `【今回の企画指示・最優先】\n${selectionBrief}` : '';
+    const selectionSection = selectionBrief ? `【今回の企画指示・最優先】\n${selectionBrief}`
+      : '【今回の検証方針】実測・実体験を創作しない。未確認の比較は仮説か比較の手順として書く。';
     const enhancedContinuityBrief = [selectionSection, continuityBrief, topicBrief, memoryBrief]
       .filter(Boolean)
       .join('\n\n');
@@ -1059,13 +1020,28 @@ async function main() {
       verdict.passed ? (verdict.available ? 'ok' : 'warn') : 'fail',
       `${verdict.model ?? '陪審なし・記号のみ'} / ${summarizeChecks(verdict)}${clefVerdicts.length > 1 ? ` / 書き直し${clefVerdicts.length - 1}回` : ''}`,
     );
+    const editorialVeto = verdict.checks.some(c => c.id === 'concrete' && !c.passed);
+    if (editorialVeto) {
+      stage('保存', '記事ファイル', 'skip', '具体例または根拠が足りないため今回は公開しない');
+      await reportStages('hold');
+      return;
+    }
     // veto（正典・題材・投資助言・実額・陪審の割れ）が落ちたままなら公開しない（enforceVeto）
     if (verdict.blocking) {
-      throw new Error(`Clef review failed: ${verdict.checks.filter(c => !c.passed).map(c => c.id).join(', ')}`);
+      stage('保存', '記事ファイル', 'skip', '公開前審査を通過しなかったため保留');
+      await reportStages('hold');
+      return;
     }
     console.log('');
 
   } catch (err) {
+    if (selection) {
+      // A different template cannot answer the selected question. Leave the run
+      // visible but do not publish an unrelated filler to meet the cadence.
+      stage('保存', '記事ファイル', 'skip', '選んだ問いに答える原稿を検証できなかったため保留');
+      await reportStages('hold');
+      return;
+    }
     logAgent('SYSTEM', 'Pipeline', 'error', undefined, err.message);
     stage('VE-005〜006 Nova→Iris', '執筆・品質ゲート・継続性ゲート', 'fail', `テンプレートに落ちた: ${err.message?.substring(0, 120)}`);
     if (!clefVerdicts.length) stage('Clef 審査', '公開前の審査', 'skip', 'テンプレート原稿のため審査しない');
@@ -1131,17 +1107,26 @@ async function main() {
   const titlePattern = ceoPlan.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   cleanBody = cleanBody.replace(new RegExp(`^#{1,2}\\s*${titlePattern}\\s*\n+`), '').trim();
 
-  const escapedTitle = ceoPlan.title.replace(/"/g, '\\"');
-  const escapedDesc = (seoData.description || '').replace(/"/g, '\\"');
+  // Check the exact final text, including metadata and any fallback/rewrite.
+  const evidenceIssues = editorialEvidenceIssues(ceoPlan.title, seoData.description ?? '', cleanBody);
+  const requiredSource = selection?.winner.requiredSource;
+  if (requiredSource && !hasEditorialCitation(cleanBody, requiredSource)) evidenceIssues.push('source');
+  if (evidenceIssues.length > 0) {
+    stage('保存', '記事ファイル', 'skip', `実測や体験を裏付けられない: ${evidenceIssues.join(', ')}`);
+    await reportStages('hold');
+    return;
+  }
+  await clearPipelineState();
 
+  const quote = value => JSON.stringify(String(value));
   const content = `---
-title: "${escapedTitle}"
+title: ${quote(ceoPlan.title)}
 date: ${todayISO()}
-mood: "${moodEmoji} ${moodLabel}"
-weather: "${weather}"
-tags: [${seoData.tags.map(t => `"${t}"`).join(', ')}]
-description: "${escapedDesc}"
-keywords: [${seoData.keywords.map(k => `"${k}"`).join(', ')}]
+mood: ${quote(`${moodEmoji} ${moodLabel}`)}
+weather: ${quote(weather)}
+tags: [${seoData.tags.map(quote).join(', ')}]
+description: ${quote(seoData.description ?? '')}
+keywords: [${seoData.keywords.map(quote).join(', ')}]
 agents:
   scout: "VE-010 Tessa Brandt"
   treasurer: "VE-011 Kaia Brennan"
