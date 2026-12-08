@@ -23,6 +23,17 @@
 
 ## 軽量判別
 
-既存の Clef/Jev を通常経路として残す。CELINTと同型の [LiquidAI d1-2B GGUF](https://huggingface.co/LiquidAI/d1-2B-GGUF) を試す場合は、検証済みの固定版モデルと llama.cpp を、権限を分けたプロセスで `127.0.0.1:8080` に起動し、`GV_D1_LOCAL=1` を付ける。公開ポート、外部URL、資格情報、自動ダウンロードは使わない。既存のAPIキーをローカルモデルに渡さない。候補IDと型制限を通った候補の短い情報だけを送り、スコア差0.08以内の候補から最大6件を判定する。応答異常・不明・タイムアウトは記号順位のみ。モデルの判定は事実確認ではない。デフォルトの Actions で新たに D1 を起動する構成にはなっていない。採用前に日本語の実例で、採否一致・棄権・遅延・分野偏りを別々に測定する。
+既存の Clef/Jev を通常経路として残す。CELINTと同型の [LiquidAI d1-2B GGUF](https://huggingface.co/LiquidAI/d1-2B-GGUF) を試す場合は、検証済みの固定版モデルと llama.cpp を、権限を分けたプロセスで `127.0.0.1:8080` に起動し、`GV_D1_LOCAL=1` を付ける。公開ポート、外部URL、資格情報、自動ダウンロードは使わない。既存のAPIキーをローカルモデルに渡さない。llama.cpp b11960 以降のネイティブ判断用 `/v1/systemone` に `choice` の質問を送り、`answers.winner.choice` の候補IDだけを使う。候補IDと型制限を通った候補の短い情報だけを送り、スコア差0.08以内の候補から最大6件を判定する。応答異常・不明・タイムアウトは記号順位のみ。モデルの判定は事実確認ではない。デフォルトの Actions で新たに D1 を起動する構成にはなっていない。採用前に日本語の実例で、採否一致・棄権・遅延・分野偏りを別々に測定する。
+
+実測した組み合わせは llama.cpp b12393 と LiquidAI d1-2B Q4_K_M。接続確認はローカルで、次のように隔離して行う（ダウンロードは別途ベンダーのハッシュを確認する）。
+
+```sh
+llama-server --model /path/to/d1-2B-Q4_K_M.gguf --host 127.0.0.1 --port 8080 \
+  --ctx-size 1024 -b 1024 -ub 1024 --threads 2 --parallel 1 \
+  --cors-origins localhost --no-cors-credentials --no-agent --no-webui
+bun scripts/editorial-d1-smoke.mjs
+```
+
+接続確認には架空の企画だけを送り、許可候補または棄権と、生成トークン0を検査する。一回の合格は接続のみを示し、記事の選定精度や実運用の速さを保証しない。CLIテストが終わったら専用サーバを停止する。
 
 参照: InfoCollect ORACLE の自作デモ、Assetlog のリスクモデル実装、GVKWHW MCPのカード `place-models-on-release-stages`（Genesis Vault / Mina Eureka、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、[カードの原出典](https://note.com/gensnotes/n/n685c31912508)）。紹介文は本変更で再構成した。

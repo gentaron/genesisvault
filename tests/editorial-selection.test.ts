@@ -137,7 +137,19 @@ describe('editorial evidence guard', () => {
 
 describe('local judge boundary', () => {
   it('uses only loopback, forbids redirects, and sends just shortlist data', async () => {
-    const request = vi.fn(async () => Response.json({ content: 'c02' }));
+    const request = vi.fn(async () =>
+      Response.json({
+        model: 'd1-2B',
+        answers: {
+          winner: {
+            type: 'choice',
+            choice: 'c02',
+            probabilities: { c01: 0.05, c02: 0.9, ABSTAIN: 0.05 },
+          },
+        },
+        usage: { input_tokens: 120, output_tokens: 0 },
+      }),
+    );
     expect(await localEditorialPick([row('c01', 'A', 0.8), row('c02', 'B', 0.76)], request)).toBe(
       'c02',
     );
@@ -146,15 +158,30 @@ describe('local judge boundary', () => {
       expect.objectContaining({ redirect: 'error' }),
     );
     const req = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(req[0]).toBe('http://127.0.0.1:8080/v1/systemone');
     expect(req[1].body).not.toContain('not sent to local model');
+    const input = JSON.parse(String(req[1].body));
+    expect(input.questions.winner.type).toBe('choice');
+    expect(Object.keys(input.questions.winner.criteria)).toEqual(['c01', 'c02', 'ABSTAIN']);
+    expect(input).not.toHaveProperty('prompt');
+    expect(input).not.toHaveProperty('grammar');
+    expect(JSON.parse(input.state).map((c: { id: string }) => c.id)).toEqual(['c01', 'c02']);
   });
 
   it('abstains on unauthorized IDs, oversized/malformed replies and request failure', async () => {
     const pool = [row('c01', 'A', 0.82), row('c02', 'B', 0.79), row('c03', 'C', 0.53)];
     for (const value of ['c03', 'c99', 'c01 extra', 'ABSTAIN', 'x'.repeat(9000)]) {
       expect(
-        await localEditorialPick(pool, async () => Response.json({ content: value })),
+        await localEditorialPick(pool, async () =>
+          Response.json({ answers: { winner: { type: 'choice', choice: value } } }),
+        ),
       ).toBeNull();
+    }
+    for (const malformed of [
+      { content: 'c02' },
+      { answers: { winner: { type: 'score', choice: 'c02' } } },
+    ]) {
+      expect(await localEditorialPick(pool, async () => Response.json(malformed))).toBeNull();
     }
     expect(
       await localEditorialPick(pool, async () => {
