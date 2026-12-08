@@ -21,13 +21,15 @@ import { z } from 'zod';
 import { generateWithFallback } from '../ai/generate.js';
 import { askJury, type JevQuestion, mergeJury } from '../ai/jev.js';
 import { SELECTION_CONFIG } from '../pipeline/config.js';
+import { diverseShortlist } from './editorial.js';
+import { localEditorialPick } from './local-editorial-judge.js';
 import type { Rejection, ScoredCandidate } from './candidates.js';
 
 /**
  * どの係が決めたか。System One 形式のモデルでも、Jev 本体と Clef は分けて記録する
  * （「Jev が選んだ」と書いてあるのに実際は Clef だった、を起こさないため）。
  */
-export type SelectionMethod = 'jev' | 'clef' | 'llm' | 'symbolic';
+export type SelectionMethod = 'jev' | 'clef' | 'llm' | 'symbolic' | 'd1-local';
 
 export function systemOneMethod(model: string): 'jev' | 'clef' {
   return /jev/i.test(model) ? 'jev' : 'clef';
@@ -173,7 +175,29 @@ export async function runJuno(
     return null;
   }
 
-  const pool = accepted.slice(0, SELECTION_CONFIG.maxCandidates);
+  const pool = diverseShortlist(accepted, SELECTION_CONFIG.maxCandidates);
+  if (process.env.GV_D1_LOCAL === '1') {
+    const local = await localEditorialPick(pool);
+    const ranked = fuse(pool, null);
+    const idx = ranked.findIndex((c) => c.id === local);
+    if (idx >= 0) {
+      const [selected] = ranked.splice(idx, 1);
+      ranked.unshift({ ...selected, final: ranked[0]?.final ?? selected.final });
+    }
+    return {
+      winner: ranked[0],
+      ranked,
+      rejected,
+      method: idx < 0 ? 'symbolic' : 'd1-local',
+      confidence: null,
+      abstained: idx < 0,
+      transport: idx < 0 ? null : 'loopback',
+      notes:
+        idx < 0
+          ? ['ローカル判別は棄権または利用不可。記号順位のみ。']
+          : ['記号スコア差0.08以内の候補を判別。'],
+    };
+  }
   const state = buildState(today, pool, context);
   const minConf = SELECTION_CONFIG.jev.minConfidence;
 
@@ -239,19 +263,25 @@ export function buildSelectionBrief(result: SelectionResult | null): string {
     `テーマ: ${w.theme}`,
     `この題材が出てきた理由: ${w.why.join(' / ')}`,
     `書く前の確認: ${GATE_PROMPT}`,
-    '確認済みの事実と、仮説・提案した観察方法を分ける。実施していない体験や実験は書かない。',
+    ...(w.requiredSource ? [`記事に載せる一次資料のURL: ${w.requiredSource}`] : []),
+    '最初の数段落で具体的な答えを一つ出す。答えが未確認なら未確認と明記し、何を比べれば分かるかを示す。',
+    '確認済みの事実・出典、架空例、次に試す手順は区別する。実施済みの一人称体験・実測・試行結果は書かない。過去記事は文体の参考のみ。',
+    '本文と見出し・説明で約束を揃える。何を比べ、何が分かり、何は分からないかを書く。私的な数値・ポジションは使わない。',
   ].join('\n');
 }
 
 // ─── Audit log ──────────────────────────────────────────────────
 
 /** 実際の採用フックを直近の重複チェックへ。観測だけの選定は除く。 */
-export async function readRecentSelectionHooks(rootDir: string, today: string): Promise<string[]> {
+export async function readRecentSelections(
+  rootDir: string,
+  today: string,
+): Promise<{ date: string; theme: string; hook: string }[]> {
   const now = Date.parse(`${today}T00:00:00Z`);
   if (!Number.isFinite(now)) return [];
   const minDate = new Date(now - 21 * 86_400_000).toISOString().slice(0, 10);
   const months = new Set([today.slice(0, 7), minDate.slice(0, 7)]);
-  const hooks: string[] = [];
+  const entries: { date: string; theme: string; hook: string }[] = [];
   for (const month of months) {
     const file = path.join(rootDir, SELECTION_CONFIG.auditLogDir, `${month}.md`);
     const contents = await fs.readFile(file, 'utf-8').catch(() => '');
@@ -259,11 +289,15 @@ export async function readRecentSelectionHooks(rootDir: string, today: string): 
       const heading = section.split('\n', 1)[0];
       const date = heading.slice(0, 10);
       if (date < minDate || date > today || heading.includes('観測のみ')) continue;
-      const hook = section.match(/^- 採用: \S+ \[[^\]]+\] (.+)$/m)?.[1];
-      if (hook) hooks.push(hook.trim());
+      const picked = section.match(/^- 採用: \S+ \[([^\]]+)\] (.+)$/m);
+      if (picked) entries.push({ date, theme: picked[1].trim(), hook: picked[2].trim() });
     }
   }
-  return [...new Set(hooks)];
+  return entries;
+}
+
+export async function readRecentSelectionHooks(rootDir: string, today: string): Promise<string[]> {
+  return [...new Set((await readRecentSelections(rootDir, today)).map((row) => row.hook))];
 }
 
 /**

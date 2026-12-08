@@ -131,7 +131,7 @@ describe('runClefReview', () => {
     expect(v.model).toBe('workers-ai:clef+clef-flash');
     expect(v.passed).toBe(false);
     const fb = buildClefFeedback(v);
-    expect(fb).toContain('その日にしか起きない具体');
+    expect(fb).toContain('確認できる具体例が問いの答えを支えている');
     expect(fb).not.toContain('投資助言');
   });
 });
