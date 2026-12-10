@@ -3022,6 +3022,20 @@
         "瞑想・マインドフルネス": 2,
         "散歩・日常": 8
       }
+    },
+    {
+      "slug": "2026-12-10-post-xnnfft",
+      "date": "2026-12-10",
+      "theme": "自己成長",
+      "sceneId": "sprout-steps",
+      "prompt": "a young sprout growing from stone steps, sunlight from above, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 2,
+        "瞑想・マインドフルネス": 4,
+        "ジャーナリング": 2,
+        "散歩・日常": 9,
+        "自己成長": 10
+      }
     }
   ]
 }
