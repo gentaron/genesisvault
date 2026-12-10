@@ -1,7 +1,9 @@
-# Genesis Vault
+# Genesis Vault 出版資料
 
-**思考の種を保管する、静かなデジタル日記**
-Mina Eureka Ernst による個人ブログ
+## 対象
+
+記事の編集、検証、配信を扱う出版リポジトリです。記事、運用手順、関連設定を収録します。
+
 
 🌐 **サイト**: https://genesisvault.vercel.app
 
@@ -44,7 +46,6 @@ Genesis Vault は、Mina Eureka Ernst（ミナ・エウレカ・エルンスト�
 bun run verify         # 設定・記事リント・記憶の鮮度・型・テストを一括検証
 bun run verify:quick   # 設定と記事リントのみ（数秒）
 ```
-
 `verify` は **LLM もネットワークも API キーも使いません**。ローカルと CI で同じ答えが出ることが、
 ゲートとして信用できる条件だからです（詳細は [ADR-0015](./docs/adr/0015-workflow-restructure.md)）。
 
@@ -77,7 +78,6 @@ flowchart TD
   G2 -->|不合格| F[テンプレート記事]
   P --> R[VE-009 Runa<br/>動画ブリーフを Linear へ]
 ```
-
 今日の記事が既にある日（手動実行の後など）は**観測モード**です。二重投稿だけを止め、
 Tessa・Kaia・台帳・Juno の選定（記録は「観測のみ」）・公開済み記事への Clef 事後審査・挿絵は毎回通します。
 全工程の ✅/⚠️/❌/⏭️ と理由は、Actions の実行画面の **Summary** に表で出ます（[LM-020](./docs/almanac/LANDMINES.md)）。
@@ -129,7 +129,7 @@ Workers AI の無料枠は、Clef（選定・審査）と EmbeddingGemma（既�
 | Secret | `CEREBRAS_API_KEY` | 任意 | Cerebras の無料キー | 同上 |
 | Secret | `OPENROUTER_API_KEY` | 任意 | OpenRouter のキー（`:free` モデルだけを使う） | 同上 |
 | Secret | `HF_TOKEN` | 任意 | HuggingFace のトークン | 同上 |
-| Secret | `TYPESAFE_API_KEY` | **不要（入れない）** | TypeSafe の Jev 本体のキー。Jev 本体は有料（入力 $0.042/MTok）なので、完全無料の構成では使わない | — |
+| Secret | `TYPESAFE_API_KEY` | **不要（入れない）** | TypeSafe の Jev 本体のキー。Jev 本体は有料（入力 $0.042/MTok）なので、無償枠を利用する構成では使わない | — |
 | Secret | `LINEAR_API_KEY` | 任意 | Linear の API キー | 動画ブリーフが起票されない |
 | Secret | `VAIZ_DISPATCH_TOKEN` | 任意 | VAIZ を起こすための GitHub トークン | VAIZ は翌朝の定時に拾う |
 | Secret | `PUBLIC_SENTRY_DSN` / `SENTRY_AUTH_TOKEN` | 任意 | Sentry | エラー通知が来ない |
@@ -222,7 +222,6 @@ Actions → **Genesis Vault — Multi-Agent Daily Post** の実行ログで、�
                      6. 融合: final = 0.45·記号 + 0.55·Clef
                         Clef の確信度が 0.55 未満なら棄権扱い → 記号の順位で決める
 ```
-
 | 段 | 中身 | 実装 |
 |----|------|------|
 | 候補生成 | 財務の記号ごとの企画（`FINANCE_RULES`）、トレンドの技術トピック最大3件、テーマ残高の不足上位4件 | `src/lib/selection/candidates.ts` |
@@ -243,7 +242,7 @@ Clef / Jev は「型エラーは原理的に起きない」と主張していま
 
 モデルは `selection.jev.workersAiModels` で並べ替えられます。`JEV_WORKERS_AI_MODEL` で1つに固定もできます。TypeSafe 直のベース URL は `TYPESAFE_API_BASE_URL` で差し替えられます。
 
-> **完全無料にするため、判断モデルは Clef。** TypeSafe の Jev 本体は入力 100万トークンあたり $0.042（出力無料）で、無料枠がありません。 Workers AI 上の `typesafe/jev` は、無料の Neurons 枠ではなく Unified Billing のクレジット課金になるという報告があります。「無料枠だけで回す」方針なので、既定は Cloudflare 自身の Clef にしています。Jev 本体を使うなら、TypeSafe の鍵（`TYPESAFE_API_KEY`）を入れるか、課金を承知で `workersAiModels` に `typesafe/jev` を足してください。
+> **無償枠を前提にするため、判断モデルは Clef。** TypeSafe の Jev 本体は入力 100万トークンあたり $0.042（出力無料）で、無料枠がありません。 Workers AI 上の `typesafe/jev` は、無料の Neurons 枠ではなく Unified Billing のクレジット課金になるという報告があります。「無料枠だけで回す」方針なので、既定は Cloudflare 自身の Clef にしています。Jev 本体を使うなら、TypeSafe の鍵（`TYPESAFE_API_KEY`）を入れるか、課金を承知で `workersAiModels` に `typesafe/jev` を足してください。
 設定は `config/pipeline.json` の `selection` にあります。詳細は [ADR-0020](./docs/adr/0020-neuro-symbolic-selection-and-finance-pulse.md)。
 
 ---
@@ -304,7 +303,6 @@ Clef / Jev は「型エラーは原理的に起きない」と主張していま
 bun run gate:eval        # 審査役の捕捉率・見逃し・捏造引用を測定（APIキー必須）
 bun run gate             # 実際の原稿を審査（差し戻し時は .gate-quarantine/ へ隔離）
 ```
-
 事例のうち2件は `blindspot`——**決定論では原理的に捕まえられないと分かっている不良**です
 （体裁は完璧だが中身が一般論だけの記事／指示と別テーマにすり替わった記事）。
 決定論テストはこれらが「通過してしまうこと」を明示的に固定しています。
@@ -386,7 +384,6 @@ VE-010 Tessa が、記事を書く前に外で何が起きているかを集め�
   ▼ Linear           Todo + agent-ready で起票
   ▼ VAIZ             ブリーフを claim → 画像・音声・描画 → 同じ Issue に mp4 を添付
 ```
-
 境界は Linear だけです。Genesis Vault は Issue を置くだけ、
 [VAIZ](https://github.com/gentaron/VAIZ) は Issue を拾うだけで、互いを知りません。
 同じ形式で人間が手書きした Issue も、VAIZ からは区別なく処理されます。
@@ -592,7 +589,6 @@ bun run test             # ユニットテスト
 bun run lint             # リント
 bun run format           # フォーマット
 ```
-
 ### パイプラインを手で動かす
 
 ```bash
@@ -601,7 +597,6 @@ GEMINI_API_KEY=... bun run auto-post # 本番と同じ生成（その日の記�
 bun scripts/sync-ideaz.mjs           # IDEAZ の型と公開済み見出しを GitHub から取り寄せる
 bun scripts/sync-ideaz.mjs ../IDEAZ  # 手元の IDEAZ チェックアウトから取り寄せる
 ```
-
 ### 検証ゲート・生成物の更新
 
 ```bash
@@ -613,7 +608,6 @@ bun run verify:quick     # 設定と記事リントのみ（数秒）
 bun run config:schema    # config/pipeline.schema.json を Zod スキーマから再生成
 bun run almanac          # docs/almanac/INDEX.md を ADR/Runbook から再生成
 ```
-
 `verify` は生成物のドリフト（再生成し忘れ）も検出して失敗します。
 
 ### 既存指摘のラチェット
@@ -625,7 +619,6 @@ Biome と `astro check` にはリポジトリ発足以来の指摘が残って�
 ```bash
 bunx biome check --write <実際に変更したファイル>
 ```
-
 ---
 
 ## 既知の問題
@@ -665,7 +658,6 @@ agents:
 
 ここに本文を書きます...
 ```
-
 `agents` に書く ID は `config/pipeline.json` に存在するものだけです（記事リントが検査します）。
 
 ---
@@ -706,7 +698,6 @@ human が扱うべきものだけを見るには、`healthcheck` ラベルを除
 ```
 is:issue is:open -label:healthcheck
 ```
-
 | 出どころ | ラベル | 扱い |
 |---|---|---|
 | ヘルスチェック失敗 | `healthcheck` | 運用イベント。未解決の障害につき **1 件に集約**され、回復時に自動クローズ |
@@ -725,16 +716,16 @@ is:issue is:open -label:healthcheck
 
 | リポジトリ | 説明 |
 |-----------|------|
-| [gentaron/QAIZ](https://github.com/gentaron/QAIZ) | 地域×セクターの株式分析ターミナル。お金の景色の「外の地形」 |
+| [QAIZ](https://github.com/gentaron/QAIZ) | 地域×セクターの株式分析ターミナル。お金の景色の「外の地形」 |
 | Assetlog | 独立した資産ダッシュボード。Genesisvault からは参照しない |
-| [gentaron/IDEAZ](https://github.com/gentaron/IDEAZ) | 1日5枠のブログ・フォーマット。書き方の型の正本 |
-| [gentaron/VAIZ](https://github.com/gentaron/VAIZ) | 動画ブリーフを拾って短尺動画にする |
-| [gentaron/edu](https://github.com/gentaron/edu) | EDU メインアプリケーション |
-| [gentaron/edutext](https://github.com/gentaron/edutext) | ストーリーテキスト (JP/EN) |
-| [gentaron/image](https://github.com/gentaron/image) | キャラクター画像 |
-| [gentaron/eurekaspace](https://github.com/gentaron/eurekaspace) | EDU 百科事典サイト |
-| [gentaron/laylaland](https://github.com/gentaron/laylaland) | Layla キャラクターサイト |
-| [gentaron/irisworlds](https://github.com/gentaron/irisworlds) | Iris キャラクターサイト |
+| [IDEAZ](https://github.com/gentaron/IDEAZ) | 1日5枠のブログ・フォーマット。書き方の型の正本 |
+| [VAIZ](https://github.com/gentaron/VAIZ) | 動画ブリーフを拾って短尺動画にする |
+| [edu](https://github.com/gentaron/edu) | EDU メインアプリケーション |
+| [edutext](https://github.com/gentaron/edutext) | ストーリーテキスト (JP/EN) |
+| [image](https://github.com/gentaron/image) | キャラクター画像 |
+| [eurekaspace](https://github.com/gentaron/eurekaspace) | EDU 百科事典サイト |
+| [laylaland](https://github.com/gentaron/laylaland) | Layla キャラクターサイト |
+| [irisworlds](https://github.com/gentaron/irisworlds) | Iris キャラクターサイト |
 
 ## ライセンス
 
@@ -746,17 +737,17 @@ is:issue is:open -label:healthcheck
 **サイト**: https://genesisvault.vercel.app
 **コンセプト**: Liminal Forge AI × 静かなデジタル日記
 
-<!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
+<!-- ecosystem:begin -->
 
 ## つながり
 
 gentaron のリポジトリ群のうち **発信パイプライン** の一つ。Mina Eureka Ernst の日記ブログ。12体のエージェント（Liminal Forge）が毎日書く。
 
-- **受け取る**: [infocollect](https://github.com/gentaron/infocollect)（ナレッジベース）、[IDEAZ](https://github.com/gentaron/IDEAZ)（書き方の型）、[QAIZ](https://github.com/gentaron/QAIZ)（相場の地形）
-- **渡す**: [VAIZ](https://github.com/gentaron/VAIZ)（記事）、[SAIZ](https://github.com/gentaron/SAIZ)（記事）、[genimage](https://github.com/gentaron/genimage)（記事）
-- **同じ島**: [Gentarog](https://github.com/gentaron/Gentarog)、[seo](https://github.com/gentaron/seo)
-- **前身**: [aiblogmaker](https://github.com/gentaron/aiblogmaker)、[nextjs-gens-notes](https://github.com/gentaron/nextjs-gens-notes)、[nextjs-gensnotes](https://github.com/gentaron/nextjs-gensnotes)、[gensnotes](https://github.com/gentaron/gensnotes)、[genesisone](https://github.com/gentaron/genesisone)
+- **受け取る**: [infocollect](https://github.com/gentaron/technical-source-index)（ナレッジベース）、[IDEAZ](https://github.com/gentaron/IDEAZ)（書き方の型）、[QAIZ](https://github.com/gentaron/QAIZ)（相場の地形）
+- **渡す**: [VAIZ](https://github.com/gentaron/VAIZ)（記事）、[SAIZ](https://github.com/gentaron/SAIZ)（記事）、[genimage](https://github.com/gentaron/headline-image-composer)（記事）
+- **同じ島**: [Gentarog](https://github.com/gentaron/astro-personal-blog)、[seo](https://github.com/gentaron/seo)
+- **前身**: [aiblogmaker](https://github.com/gentaron/mina-diary-publication)、[nextjs-gens-notes](https://github.com/gentaron/publication-web-edition)、[nextjs-gensnotes](https://github.com/gentaron/publication-editorial-studio)、[gensnotes](https://github.com/gentaron/gensnotes)、[genesisone](https://github.com/gentaron/genesisone)
 
-全体の地図 → [ecosystem](https://github.com/gentaron/infocollect/blob/HEAD/ecosystem/README.md)
+全体の地図 → [ecosystem](https://github.com/gentaron/technical-source-index/blob/HEAD/ecosystem/README.md)
 
 <!-- ecosystem:end -->
