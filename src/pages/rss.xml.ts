@@ -5,7 +5,9 @@ import type { APIContext } from 'astro';
 // （INV-010 の隣接領域）ため、description だけを配信する。
 export const prerender = true;
 
-const FALLBACK_SITE = 'https://genesisvault.vercel.app';
+const FALLBACK_SITE = 'https://genesisvault.netlify.app';
+// Preserve existing subscriber identity; this URL-shaped GUID is not a reader link.
+const GUID_NAMESPACE = 'https://genesisvault.vercel.app';
 const MAX_ITEMS = 30;
 
 function escapeXml(text: string): string {
@@ -25,12 +27,14 @@ export async function GET(context: APIContext): Promise<Response> {
     .slice(0, MAX_ITEMS);
 
   const items = sorted.map((post) => {
-    const link = new URL(`posts/${post.slug}/`, base).href;
+    const path = `posts/${post.slug}/`;
+    const link = new URL(path, base).href;
+    const guid = new URL(path, GUID_NAMESPACE).href;
     const lines = [
       '    <item>',
       `      <title>${escapeXml(post.data.title)}</title>`,
       `      <link>${escapeXml(link)}</link>`,
-      `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
+      `      <guid isPermaLink="false">${escapeXml(guid)}</guid>`,
       `      <pubDate>${post.data.date.toUTCString()}</pubDate>`,
     ];
     if (post.data.description) {
