@@ -4,7 +4,7 @@ import type { APIContext } from 'astro';
 // 静的なサイトマップ。生成はオフラインのビルド時だけで完結する（INV-004 と同じ精神）。
 export const prerender = true;
 
-const FALLBACK_SITE = 'https://genesisvault.vercel.app';
+const FALLBACK_SITE = 'https://genesisvault.netlify.app';
 const STATIC_PATHS = ['', 'about/', 'agents/', 'status/', 'privacy/'];
 
 export async function GET(context: APIContext): Promise<Response> {

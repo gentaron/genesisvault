@@ -11,7 +11,7 @@ import sentry from '@sentry/astro';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://genesisvault.vercel.app',
+  site: 'https://genesisvault.netlify.app',
   integrations: [
     mdx(),
     sentry({
