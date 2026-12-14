@@ -112,6 +112,20 @@ export function extractSourceSlug(description: string | null | undefined): strin
 }
 
 /**
+ * Is this issue VAIZ's input rather than ours?
+ *
+ * Video briefs sit in the same team and the same `Todo` column as the article
+ * ideas `linear-sync.mjs claim` picks up, because `agent-ready` + Todo is the
+ * handoff contract with VAIZ (INV-017). The marker is what tells them apart.
+ *
+ * Claiming one is silent in both directions: VAIZ stops seeing the brief, and
+ * the article run is handed a body that is not an idea.
+ */
+export function isVideoBrief(description: string | null | undefined): boolean {
+  return extractSourceSlug(description) !== null;
+}
+
+/**
  * Render the issue body in the shape VAIZ already reads (GEN-6 / GEN-7).
  *
  * The 「想定尺」 section is written from config, never from the model: it is

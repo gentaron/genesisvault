@@ -13,8 +13,14 @@
 
 import { appendFileSync } from 'node:fs';
 
+import { isVideoBrief } from '../src/lib/pipeline/video-brief.ts';
+
 const API = 'https://api.linear.app/graphql';
 const TEAM_KEY = process.env.LINEAR_TEAM_KEY || 'GEN';
+
+// Todo を何件まで見るか。動画ブリーフを除いたあとに1件残ればよい。
+// Linear の 1 ページの上限は 250。
+const CLAIM_SCAN = 100;
 
 // Linear 側の既定ステータス名にそのまま合わせてある。
 // 失敗の戻し先を queued と別にしてあるのは、無限ループを防ぐため。
@@ -97,25 +103,35 @@ async function comment(issueId, body) {
   );
 }
 
-/** Todo の中で最も古い企画を1件だけ確保し、In Progress へ動かす */
+/**
+ * Todo の中で最も古い企画を1件だけ確保し、In Progress へ動かす。
+ *
+ * 動画ブリーフ（`gv:source=` マーカー付き）は飛ばす。これは同じ Todo に
+ * 並んでいるが、このリポジトリの入力ではなく VAIZ の入力である（INV-017）。
+ * 掴んでしまうと VAIZ から見えなくなり、記事側も「企画」として読めない
+ * 本文を渡されて失敗する。どちらの経路も静かに止まる。
+ *
+ * 取りこぼしを防ぐため、走査は first: 20 から CLAIM_SCAN まで広げてある。
+ * ブリーフが先頭に溜まっていると、20 件すべてがブリーフになりうる。
+ */
 async function claim() {
   const { map } = await loadStates();
 
   const data = await gql(
-    `query($key: String!, $state: String!) {
+    `query($key: String!, $state: String!, $first: Int!) {
       issues(
         filter: { team: { key: { eq: $key } }, state: { name: { eq: $state } } }
-        first: 20
+        first: $first
       ) {
         nodes { id identifier title description createdAt }
       }
     }`,
-    { key: TEAM_KEY, state: STATE.queued },
+    { key: TEAM_KEY, state: STATE.queued, first: CLAIM_SCAN },
   );
 
-  const nodes = [...data.issues.nodes].sort(
-    (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
-  );
+  const nodes = [...data.issues.nodes]
+    .filter((n) => !isVideoBrief(n.description))
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   const issue = nodes[0];
 
   if (!issue) {
