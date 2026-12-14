@@ -5,6 +5,7 @@ import {
   briefTitle,
   EMPTY_LEDGER,
   extractSourceSlug,
+  isVideoBrief,
   ledgerAppend,
   ledgerHas,
   lintVideoBrief,
@@ -135,6 +136,21 @@ describe('Phase μ — extractSourceSlug', () => {
     expect(extractSourceSlug('人間が手で書いたブリーフ')).toBeNull();
     expect(extractSourceSlug(null)).toBeNull();
     expect(extractSourceSlug(undefined)).toBeNull();
+  });
+});
+
+describe('Phase μ — isVideoBrief', () => {
+  // linear-sync.mjs の claim() はこれで Todo を選り分ける。
+  // 取り違えると、VAIZ の入力が記事側に掴まれて両方の経路が静かに止まる。
+  it('動画ブリーフを見分ける', () => {
+    expect(isVideoBrief(renderVideoBrief(validBrief(), ARTICLE))).toBe(true);
+  });
+
+  it('記事の企画・空・未設定はブリーフではない', () => {
+    expect(isVideoBrief('人間が手で書いた記事の企画')).toBe(false);
+    expect(isVideoBrief('')).toBe(false);
+    expect(isVideoBrief(null)).toBe(false);
+    expect(isVideoBrief(undefined)).toBe(false);
   });
 });
 
