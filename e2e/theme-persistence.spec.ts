@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Journey 6: Dark mode persistence
@@ -35,8 +35,8 @@ test.describe('Journey 6 — Dark mode / Theme persistence', () => {
 
     // No critical JavaScript errors should occur
     // (Wallet errors are expected since no wallet is injected)
-    const criticalErrors = errors.filter(e =>
-      !e.includes('wallet') && !e.includes('ethereum') && !e.includes('MetaMask')
+    const criticalErrors = errors.filter(
+      (e) => !e.includes('wallet') && !e.includes('ethereum') && !e.includes('MetaMask'),
     );
     expect(criticalErrors).toHaveLength(0);
   });

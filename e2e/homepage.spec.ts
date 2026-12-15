@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Journey 1: Homepage renders with posts
@@ -51,7 +51,8 @@ for (const width of [320, 390, 430]) {
     test('navigation and article fit without shrinking the viewport', async ({ page }) => {
       await page.goto('/');
       const post = await page.locator('#post-list a').first().getAttribute('href');
-      for (const path of ['/', '/about', '/agents', '/status', post!]) {
+      if (!post) throw new Error('Missing post link');
+      for (const path of ['/', '/about', '/agents', '/status', post]) {
         if (path !== '/') await page.goto(path);
         await expect(page.locator('main')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
