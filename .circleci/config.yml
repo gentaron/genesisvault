@@ -1,0 +1,43 @@
+version: 2.1
+parameters:
+  daily:
+    type: boolean
+    default: false
+executors:
+  linux:
+    docker:
+      - image: cimg/node:22.16
+    resource_class: medium
+jobs:
+  verify:
+    executor: linux
+    steps:
+      - checkout
+      - run: |
+          npm install --prefix /tmp/gv-bun "$(node -p "require('./package.json').packageManager")"
+          export PATH="/tmp/gv-bun/node_modules/.bin:$PATH"
+          bun install --frozen-lockfile
+          NODE_OPTIONS=--max-old-space-size=3584 timeout 12m bun run verify
+  daily-backup:
+    executor: linux
+    steps:
+      - checkout
+      - run:
+          command: timeout 25m bash scripts/daily-backup.sh
+          no_output_timeout: 26m
+workflows:
+  checks:
+    unless: << pipeline.parameters.daily >>
+    jobs:
+      - verify:
+          filters:
+            branches:
+              ignore: main
+  recovery:
+    when: << pipeline.parameters.daily >>
+    jobs:
+      - daily-backup:
+          context: genesisvault-daily
+          filters:
+            branches:
+              only: main
