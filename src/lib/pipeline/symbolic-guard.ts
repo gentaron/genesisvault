@@ -132,11 +132,12 @@ export const SYMBOLIC_RULES: SymbolicRule[] = [
       const metricNodes = g.nodes.filter(n => n.type === 'metric' && n.valueNum !== undefined);
       for (const node of metricNodes) {
         // Find the preceding node of the same metric
+        // Ledger edges point from the newer measurement to its predecessor.
         const predecessors = g.edges.filter(
-          e => e.to === node.id && e.relation === 'succeeds'
+          e => e.from === node.id && e.relation === 'succeeds'
         );
         for (const pred of predecessors) {
-          const prevNode = getNode(g, pred.from);
+          const prevNode = getNode(g, pred.to);
           if (prevNode && prevNode.valueNum !== undefined && prevNode.valueNum > node.valueNum) {
             return false;
           }
@@ -184,7 +185,7 @@ export interface SymbolicResult {
     ruleId: string;
     rule: string;
     violation: string;
-  }>; 0
+  }>;
 }
 
 export function runSymbolicGuard(

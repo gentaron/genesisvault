@@ -67,7 +67,7 @@ export function sealPacket(packet: AgentPacket): SealedPacket {
  * Verify a complete chain of sealed packets.
  * Returns true if every link in the chain is intact.
  */
-export function verifyChain(packets: SealedPacket[]): {
+export function verifyChain(packets: SealedPacket[]): boolean {
   if (packets.length === 0) return true;
 
   // First packet: prevSha256 must be empty or 'genesis'
