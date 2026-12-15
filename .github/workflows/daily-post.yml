@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   create-post:
+    if: vars.CIRCLECI_PRIMARY != 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     # Bound at job level so a step's `if:` can test whether the optional
     # cross-repo token exists — the `secrets` context is not available in
@@ -33,7 +35,7 @@ jobs:
           bun-version-file: package.json
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       # IDEAZ の型（memory/）と公開済み見出しを取り寄せ直す。取れなければ写しのまま。
       - name: Sync IDEAZ format
@@ -81,30 +83,9 @@ jobs:
       # 「到達点の記録」が毎晩捨てられ、継続性の正典が数週間前で凍る（LM-013）。
       - name: Commit and push new post + telemetry + continuity ledger
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "Mina Eureka Ernst [Bot]"
-          git add src/content/posts/*.md docs/agent-runs/ data/continuity-ledger.json data/trend-radar.json
-          # 財務パルス（変化率のみ）・選定ログ・IDEAZ の型の写しも。ランナーは毎回まっさらなので押さないと消える（LM-013）。
-          # 1つでも無いパスがあると git add 全体が失敗するので、在るものだけを1つずつ。
-          for p in data/finance-pulse.json data/published-titles.json data/thumbnails.json data/vault docs/selection-runs docs/gate-runs prompts/ideaz public/art; do
-            if [ -e "$p" ]; then git add "$p"; fi
-          done
-          # 見るのはステージ済みの差分だけ。未ステージの変更（bun install が書き換えた
-          # bun.lock など）で「変更あり」と判断すると、記事を書かなかった日に空の
-          # git commit が走って失敗する（2026-10-11 の手動再実行 #246 で発生）。
-          if git diff --staged --quiet; then
-            echo "変更なし — コミットしません"
-          else
-            # 観測モードの日は記事を書いていない。コミット名で区別する。
-            if git diff --staged --name-only | grep -q '^src/content/posts/'; then
-              msg="New post: $(date +'%Y-%m-%d') — Multi-Agent AI Pipeline"
-            else
-              msg="chore: 観測ログ $(date +'%Y-%m-%d') — 財務パルス・選定・Clef 審査・挿絵"
-            fi
-            git commit -m "$msg"
-            # 同時刻に別の実行が押していても落ちないよう、1回だけ取り込み直して押す。
-            git push || (git pull --rebase && git push)
-          fi
+          bash scripts/commit-daily.sh "$(date -u +%F)"
+          # 別の実行が先に投稿した場合、異なる slug の記事を rebase で重ねない。
+          git push
 
       # ── Phase μ — hand the article to VAIZ through Linear ──────
       #

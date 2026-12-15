@@ -127,8 +127,10 @@ nav {
   align-items: center;
 }
 
-nav a {
-  margin-left: 1.5rem;
+@media (min-width: 769px) {
+  nav a {
+    margin-left: 1.5rem;
+  }
 }
 
 .card-hover {
@@ -877,8 +879,71 @@ footer {
     padding: 0 1rem;
   }
 
+  .site-header {
+    padding: env(safe-area-inset-top, 0px) 0 0.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .site-header nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: 0.9rem;
+  }
+
   .nav-links {
-    gap: 1rem;
+    display: contents;
+  }
+
+  .site-header a,
+  .nav-links button {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .site-name {
+    grid-area: 1 / 1 / 2 / 5;
+    justify-self: start;
+    font-size: 1.2rem;
+  }
+
+  .nav-links button {
+    grid-area: 1 / 1 / 2 / 5;
+    justify-self: end;
+    width: 44px;
+  }
+
+  #search-btn {
+    margin-right: 44px;
+  }
+
+  .nav-links a::after {
+    bottom: 2px;
+  }
+
+  main {
+    overflow-wrap: anywhere;
+  }
+
+  .page-title {
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+    margin-bottom: 0.5rem;
+  }
+
+  main > .mb-16.text-center,
+  .gv-wallet-card {
+    margin-bottom: 1.5rem;
+  }
+
+  .card-hover,
+  .gv-wallet-card {
+    padding: 1rem;
+  }
+
+  .post-meta {
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .gv-wallet-picker-modal {
