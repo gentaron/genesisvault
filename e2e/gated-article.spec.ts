@@ -7,7 +7,7 @@ async function thirdArticle(page: Page) {
   const cards = page.locator('.gv-post-item');
   await expect(page.locator('#locked-section')).toBeVisible();
   const href = await cards.nth(2).locator('a').getAttribute('href');
-  if (!href || !href.startsWith('/posts/')) throw new Error('No third article');
+  if (!href?.startsWith('/posts/')) throw new Error('No third article');
   return { cards, href };
 }
 
@@ -38,7 +38,7 @@ test.describe('Journey 3 — Archive listing and direct article access', () => {
   test('the same archive entry still requires payment via API', async ({ page, request }) => {
     const { href } = await thirdArticle(page);
     const slug = href.slice('/posts/'.length).replace(/\/$/, '');
-    const response = await request.get('/api/article/' + slug);
+    const response = await request.get(`/api/article/${slug}`);
     expect(response.status()).toBe(402);
   });
 });

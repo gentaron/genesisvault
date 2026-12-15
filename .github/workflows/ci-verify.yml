@@ -35,10 +35,3 @@ jobs:
 
       - name: Run verify gate
         run: bun run verify
-
-      - name: Inspect remaining type and formatting findings
-        if: always()
-        run: |
-          bunx astro check 2>&1 | grep -E 'error|tests/|symbolic-guard|airlock' || true
-          bunx biome check --write tests/ledger-integrity.test.ts tests/offline-workflows.test.ts tests/ai-contracts.test.ts e2e/gated-article.spec.ts
-          git diff --no-color -- tests/ledger-integrity.test.ts tests/offline-workflows.test.ts tests/ai-contracts.test.ts e2e/gated-article.spec.ts

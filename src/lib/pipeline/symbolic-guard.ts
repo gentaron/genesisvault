@@ -130,19 +130,15 @@ export const SYMBOLIC_RULES: SymbolicRule[] = [
     id: 'monotonic_regression',
     description: 'Monotonic metrics must not decrease across successive nodes',
     check: (g) => {
-      const metricNodes = g.nodes.filter(n => n.type === 'metric' && n.monotonic !== false && n.valueNum !== undefined);
-      for (const node of metricNodes) {
-        // Find the preceding node of the same metric
-        // Ledger edges point from the newer measurement to its predecessor.
-        const predecessors = g.edges.filter(
-          e => e.from === node.id && e.relation === 'succeeds'
-        );
-        for (const pred of predecessors) {
-          const prevNode = getNode(g, pred.to);
-          if (prevNode && prevNode.monotonic !== false && prevNode.valueNum !== undefined && prevNode.valueNum > node.valueNum) {
-            return false;
-          }
-        }
+      // Ledger edges point from the newer measurement to its predecessor.
+      for (const edge of g.edges) {
+        if (edge.relation !== 'succeeds') continue;
+        const current = getNode(g, edge.from);
+        const previous = getNode(g, edge.to);
+        if (current?.type !== 'metric' || previous?.type !== 'metric') continue;
+        if (current.monotonic === false || previous.monotonic === false) continue;
+        if (current.valueNum === undefined || previous.valueNum === undefined) continue;
+        if (current.valueNum < previous.valueNum) return false;
       }
       return true;
     },

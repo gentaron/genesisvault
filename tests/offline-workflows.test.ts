@@ -21,7 +21,7 @@ beforeEach(() => {
   process.argv = ['node', 'fixture'];
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('unexpected request')));
   vi.spyOn(process, 'exit').mockImplementation((code) => {
-    throw new Error('exit ' + code);
+    throw new Error(`exit ${code}`);
   });
 });
 
@@ -38,7 +38,7 @@ function isolateFiles(files: Record<string, string> = {}) {
     const name = path.basename(file);
     if (name === 'pipeline.json') return fs.readFile(file, 'utf8');
     const data = writes.get(name) ?? files[name];
-    if (data === undefined) throw new Error('missing ' + name);
+    if (data === undefined) throw new Error(`missing ${name}`);
     return data;
   };
   const store = {
@@ -68,7 +68,9 @@ it('round-trips checkpoints, tolerates corruption and only removes JSON', async 
   vi.spyOn(fs, 'writeFile').mockImplementation(async (file, data) => {
     writes.set(path.basename(String(file)), String(data));
   });
-  vi.spyOn(fs, 'readdir').mockImplementation(async () => ['keep.txt', ...writes.keys()]);
+  // State reads names only. Narrow the overloaded API before mocking its return value.
+  const listing: { readdir: (dir: string) => Promise<string[]> } = fs;
+  vi.spyOn(listing, 'readdir').mockImplementation(async () => ['keep.txt', ...writes.keys()]);
   vi.spyOn(fs, 'unlink').mockImplementation(async (file) => {
     const name = path.basename(String(file));
     if (!writes.delete(name)) throw new Error(name);
@@ -104,7 +106,10 @@ it('preserves invalid or missing IDEAZ inputs and imports valid titles', async (
   });
   await import('../scripts/sync-ideaz.mjs');
   expect([...writes.keys()]).toEqual(['title.md', 'published-titles.json']);
-  expect(JSON.parse(writes.get('published-titles.json') ?? '{}').titles).toEqual(['first', 'second']);
+  expect(JSON.parse(writes.get('published-titles.json') ?? '{}').titles).toEqual([
+    'first',
+    'second',
+  ]);
 });
 
 it('supports a local IDEAZ checkout without replacing titles with corrupted JSON', async () => {
@@ -118,7 +123,8 @@ it('supports a local IDEAZ checkout without replacing titles with corrupted JSON
 it('syncs a new note, using the excerpt when its detail is gone', async () => {
   isolateFiles({ 'readme.txt': '', 'invalid.md': 'not a note' });
   const note = { key: 'n123', name: '散歩', publishAt: '2026-12-01', body: '抜粋' };
-  const send = vi.fn()
+  const send = vi
+    .fn()
     .mockResolvedValueOnce(Response.json({ data: { contents: [note] } }))
     .mockResolvedValueOnce(new Response(null, { status: 404 }));
   vi.stubGlobal('fetch', send);

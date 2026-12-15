@@ -26,7 +26,7 @@ describe('judge decisions', () => {
     vi.stubEnv('TYPESAFE_API_KEY', undefined);
     expect(isTypeSafeAvailable()).toBe(false);
     vi.stubEnv('TYPESAFE_API_KEY', cfg.apiKey);
-    vi.stubEnv('TYPESAFE_API_BASE_URL', cfg.baseUrl + '/');
+    vi.stubEnv('TYPESAFE_API_BASE_URL', `${cfg.baseUrl}/`);
     vi.stubEnv('TYPESAFE_MODEL', undefined);
     vi.stubEnv('TYPESAFE_TIMEOUT_MS', '500');
     expect(loadTypeSafeConfig()).toEqual(cfg);
@@ -36,19 +36,23 @@ describe('judge decisions', () => {
   it('requests bounded scores and separate evidence for every criterion', async () => {
     expect(specs.crit_accuracy_score.choices.value).toEqual({ type: 'number', min: 0, max: 100 });
     expect(specs.crit_style_evidence.choices.value.type).toBe('string');
-    const result = { decisions: { crit_style_score: { value: 82, probability: 1 } }, confidence: 1 };
+    const result = {
+      decisions: { crit_style_score: { value: 82, probability: 1 } },
+      confidence: 1,
+    };
     const send = vi.fn().mockResolvedValue(Response.json(result));
     vi.stubGlobal('fetch', send);
     expect(await callTypeSafe(cfg, 'article', specs)).toEqual(result);
     const [url, init] = send.mock.calls[0];
-    expect(url).toBe(cfg.baseUrl + '/v1/decisions');
+    expect(url).toBe(`${cfg.baseUrl}/v1/decisions`);
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual({ model: 'jev', state: 'article', decisions: specs });
   });
 
   it('rejects broken responses and releases the timer on all error paths', async () => {
     const clear = vi.spyOn(globalThis, 'clearTimeout');
-    const send = vi.fn()
+    const send = vi
+      .fn()
       .mockResolvedValueOnce(Response.json({}))
       .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
       .mockRejectedValueOnce(new Error('offline'));
@@ -76,7 +80,15 @@ describe('semantic duplicate detection', () => {
   const items = [{ id: 'a', hook: 'today' }];
 
   it('deduplicates prior titles before comparing their vectors', async () => {
-    const send = vi.fn().mockResolvedValue(Response.json({ data: [[1, 0], [0, 1], [1, 0]] }));
+    const send = vi.fn().mockResolvedValue(
+      Response.json({
+        data: [
+          [1, 0],
+          [0, 1],
+          [1, 0],
+        ],
+      }),
+    );
     vi.stubGlobal('fetch', send);
     const result = await semanticNearest(items, ['x', 'x', 'y'], [], env);
     expect(result?.a).toEqual({ nearest: 'y', similarity: 1 });
@@ -84,7 +96,8 @@ describe('semantic duplicate detection', () => {
   });
 
   it('returns no hit when a batch is incomplete, throttled or unavailable', async () => {
-    const send = vi.fn()
+    const send = vi
+      .fn()
       .mockResolvedValueOnce(Response.json({ data: [] }))
       .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockRejectedValueOnce(new Error('offline'));
@@ -100,12 +113,17 @@ describe('semantic duplicate detection', () => {
 });
 
 describe('independent review', () => {
-  const input = { article: 'a short draft', spec: 'describe a day', hasBrief: false, providers: [] };
+  const input = {
+    article: 'a short draft',
+    spec: 'describe a day',
+    hasBrief: false,
+    providers: [],
+  };
 
   it('scores all rubric items and never reuses the excluded judge', async () => {
     vi.stubEnv('TYPESAFE_API_KEY', 'fixture');
     const decisions = Object.fromEntries(
-      activeCriteria(false).map(({ id }) => ['crit_' + id + '_score', { value: 100 }]),
+      activeCriteria(false).map(({ id }) => [`crit_${id}_score`, { value: 100 }]),
     );
     const send = vi.fn().mockResolvedValue(Response.json({ decisions, confidence: 0.96 }));
     vi.stubGlobal('fetch', send);

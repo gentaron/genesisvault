@@ -64,14 +64,22 @@ describe('ledger validation', () => {
   it('traverses upstream sources once per node, even in a cycle', () => {
     const graph = buildGraphFromLedger({
       graph: {
-        nodes: [{ id: 'post', type: 'output' }, { id: 'source', type: 'trend' }],
+        nodes: [
+          { id: 'post', type: 'output' },
+          { id: 'source', type: 'trend' },
+        ],
         edges: [
           { from: 'source', to: 'post', relation: 'derived_from' },
           { from: 'post', to: 'source', relation: 'derived_from' },
         ],
       },
     });
-    const context = { articleId: 'post', articleBody: '日記', articleTitle: '今日', recentTitles: '[]' };
+    const context = {
+      articleId: 'post',
+      articleBody: '日記',
+      articleTitle: '今日',
+      recentTitles: '[]',
+    };
     expect(runSymbolicGuard(graph, context).passed).toBe(true);
     graph.nodes.pop();
     const result = runSymbolicGuard(graph, {
