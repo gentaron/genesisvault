@@ -16,6 +16,7 @@ export interface GraphNode {
   type: 'metric' | 'habit' | 'output' | 'trend' | 'claim';
   value?: string | number;
   valueNum?: number;
+  monotonic?: boolean;
   agent?: string;
   timestamp?: string;
   hash?: string;
@@ -129,18 +130,15 @@ export const SYMBOLIC_RULES: SymbolicRule[] = [
     id: 'monotonic_regression',
     description: 'Monotonic metrics must not decrease across successive nodes',
     check: (g) => {
-      const metricNodes = g.nodes.filter(n => n.type === 'metric' && n.valueNum !== undefined);
-      for (const node of metricNodes) {
-        // Find the preceding node of the same metric
-        const predecessors = g.edges.filter(
-          e => e.to === node.id && e.relation === 'succeeds'
-        );
-        for (const pred of predecessors) {
-          const prevNode = getNode(g, pred.from);
-          if (prevNode && prevNode.valueNum !== undefined && prevNode.valueNum > node.valueNum) {
-            return false;
-          }
-        }
+      // Ledger edges point from the newer measurement to its predecessor.
+      for (const edge of g.edges) {
+        if (edge.relation !== 'succeeds') continue;
+        const current = getNode(g, edge.from);
+        const previous = getNode(g, edge.to);
+        if (current?.type !== 'metric' || previous?.type !== 'metric') continue;
+        if (current.monotonic === false || previous.monotonic === false) continue;
+        if (current.valueNum === undefined || previous.valueNum === undefined) continue;
+        if (current.valueNum < previous.valueNum) return false;
       }
       return true;
     },
@@ -184,7 +182,7 @@ export interface SymbolicResult {
     ruleId: string;
     rule: string;
     violation: string;
-  }>; 0
+  }>;
 }
 
 export function runSymbolicGuard(
@@ -204,7 +202,8 @@ export function runSymbolicGuard(
         });
       }
     } catch (err) {
-      // Symbolic rules must never throw — treat as pass with warning
+      // A failed check cannot certify the article. Continue collecting other violations.
+      violations.push({ ruleId: rule.id, rule: rule.description, violation: rule.violation });
       console.warn(`[symbolic-guard] Rule ${rule.id} threw:`, err);
     }
   }
@@ -222,25 +221,23 @@ export function buildGraphFromLedger(ledger: Record<string, unknown>): Graph {
 
   // Backward-compatible: extract nodes from flat ledger values
   const facts = (ledger.facts || []) as Array<Record<string, unknown>>;
+  const metricGroups = new Map<string, GraphNode[]>();
   for (const fact of facts) {
     const id = `metric_${fact.metric}_${fact.asOf || 'unknown'}`;
-    graph.nodes.push({
+    const node: GraphNode = {
       id,
       type: 'metric',
       value: String(fact.value ?? ''),
-      valueNum: Number(fact.valueNum ?? 0),
+      valueNum: typeof fact.valueNum === 'number' ? fact.valueNum : undefined,
+      monotonic: fact.monotonic !== false,
       agent: 'recorder',
       timestamp: fact.asOf ? `${fact.asOf}T00:00:00Z` : undefined,
-    });
-  }
-
-  // Build succeeds edges between metric nodes of the same metric
-  const metricGroups = new Map<string, GraphNode[]>();
-  for (const node of graph.nodes) {
-    if (node.type !== 'metric') continue;
-    const metricName = (node.id.match(/^metric_(.+?)_/)?.[1]) || node.id;
-    if (!metricGroups.has(metricName)) metricGroups.set(metricName, []);
-    metricGroups.get(metricName)!.push(node);
+    };
+    graph.nodes.push(node);
+    const metricName = String(fact.metric);
+    const group = metricGroups.get(metricName) ?? [];
+    group.push(node);
+    metricGroups.set(metricName, group);
   }
 
   for (const [, nodes] of metricGroups) {
