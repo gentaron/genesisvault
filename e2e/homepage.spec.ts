@@ -43,3 +43,22 @@ test.describe('Journey 1 — Homepage renders with posts', () => {
     await expect(page.locator('#locked-count')).not.toBeEmpty();
   });
 });
+
+for (const width of [320, 390, 430]) {
+  test.describe(`Mobile layout at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('navigation and article fit without shrinking the viewport', async ({ page }) => {
+      await page.goto('/');
+      const post = await page.locator('#post-list a').first().getAttribute('href');
+      for (const path of ['/', '/about', '/agents', '/status', post!]) {
+        if (path !== '/') await page.goto(path);
+        await expect(page.locator('main')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        for (const control of await page.locator('.site-header a, .site-header button').all()) {
+          await expect(control).toBeInViewport({ ratio: 0.99 });
+        }
+      }
+    });
+  });
+}
