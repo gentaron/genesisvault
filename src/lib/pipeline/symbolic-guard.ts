@@ -205,7 +205,8 @@ export function runSymbolicGuard(
         });
       }
     } catch (err) {
-      // Symbolic rules must never throw — treat as pass with warning
+      // A failed check cannot certify the article. Continue collecting other violations.
+      violations.push({ ruleId: rule.id, rule: rule.description, violation: rule.violation });
       console.warn(`[symbolic-guard] Rule ${rule.id} threw:`, err);
     }
   }
