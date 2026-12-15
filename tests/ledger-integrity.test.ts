@@ -48,6 +48,19 @@ describe('ledger validation', () => {
     expect(runSymbolicGuard(graph).violations.map((v) => v.ruleId)).toContain('causal_time');
   });
 
+  it('keeps distinct metrics separate and allows non-monotonic values to dip', () => {
+    const graph = buildGraphFromLedger({
+      facts: [
+        { metric: 'walk_time', asOf: '2026-12-01', valueNum: 9, monotonic: false },
+        { metric: 'walk_time', asOf: '2026-12-02', valueNum: 4, monotonic: false },
+        { metric: 'walk_count', asOf: '2026-12-02', valueNum: 10 },
+        { metric: 'walk_count', asOf: '2026-12-03', valueNum: null },
+      ],
+    });
+    expect(graph.edges).toHaveLength(2);
+    expect(runSymbolicGuard(graph).passed).toBe(true);
+  });
+
   it('traverses upstream sources once per node, even in a cycle', () => {
     const graph = buildGraphFromLedger({
       graph: {

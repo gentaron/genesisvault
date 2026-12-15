@@ -29,7 +29,8 @@ jobs:
         run: bun install
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        # The hosted image provides the system libraries. Avoid refreshing unrelated apt feeds.
+        run: npx playwright install chromium
 
       - name: Build site
         run: bun run build
