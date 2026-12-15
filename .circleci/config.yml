@@ -3,6 +3,10 @@ parameters:
   daily:
     type: boolean
     default: false
+  provider:
+    type: enum
+    enum: [circleci, instabox]
+    default: circleci
 executors:
   linux:
     docker:
@@ -14,30 +18,28 @@ jobs:
     steps:
       - checkout
       - run: |
-          npm install --prefix /tmp/gv-bun "$(node -p "require('./package.json').packageManager")"
-          export PATH="/tmp/gv-bun/node_modules/.bin:$PATH"
+          npm install --prefix /tmp/ci-bun "$(node -p "require('./package.json').packageManager")"
+          export PATH="/tmp/ci-bun/node_modules/.bin:$PATH"
           bun install --frozen-lockfile
           NODE_OPTIONS=--max-old-space-size=3584 timeout 12m bun run verify
-  daily-backup:
+  daily:
     executor: linux
     steps:
       - checkout
       - run:
-          command: timeout 25m bash scripts/daily-backup.sh
-          no_output_timeout: 26m
+          command: timeout 35m bash scripts/run-daily.sh << pipeline.parameters.provider >>
+          no_output_timeout: 36m
 workflows:
   checks:
     unless: << pipeline.parameters.daily >>
     jobs:
-      - verify:
-          filters:
-            branches:
-              ignore: main
-  recovery:
+      - verify
+  production:
     when: << pipeline.parameters.daily >>
     jobs:
-      - daily-backup:
+      - daily:
           context: genesisvault-daily
+          serial-group: << pipeline.project.slug >>/daily
           filters:
             branches:
               only: main

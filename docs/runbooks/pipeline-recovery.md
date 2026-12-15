@@ -68,23 +68,19 @@ If today's article already exists but you want to regenerate:
 | All agents fail | Pipeline uses generateFallbackPost() with a template body. |
 | CI timeout (GitHub Actions) | Pipeline auto-resumes from checkpoint on next run. |
 
-## GitHub Actions が起動しない日の運用
+## 日次処理を CircleCI と InstaBox で切り替える
 
-時刻は UTC。GitHub の支払いエラーや利用枠の停止は、別のランナーに切り替えてもジョブが配信されない場合がある。日次処理には独立したスケジュールを使う。
+記事を生成し、verify:quick に合格した変更を main に送る。LINEAR_API_KEY があれば、当日記事の動画企画を Linear に登録して台帳を更新する。
 
-| 時刻 | 実行場所 | 役割 |
-| --- | --- | --- |
-| 11時30分 | GitHub Actions | 通常投稿、観測、Linear 連携 |
-| 12時30分頃 | CircleCI | main で日次処理が未完了なら投稿・審査・台帳更新 |
+1. [CircleCI](https://circleci.com/pricing/) で gentaron/genesisvault を接続する。通常の push では秘密情報を使わず検証する。日次処理には組織の context `genesisvault-daily` を作り、このプロジェクトの保護済み main にアクセスを限定する。制限できない場合は鍵を登録しない。
+2. GV_PUSH_TOKEN、GEMINI_API_KEY。動画連携には LINEAR_API_KEY も登録する。必要に応じて CLOUDFLARE_ACCOUNT_ID、CLOUDFLARE_API_TOKEN、GROQ_API_KEY、QAIZ_BASE_URL を設定する。GitHub 用トークンはこのリポジトリの Contents 読み書きだけを許可した期限付きのものを使う。GitHub Secrets は自動では引き継がれない。
+3. main に [Schedule Trigger](https://circleci.com/docs/guides/orchestrate/schedule-triggers/) を毎日 UTC 11時30分頃に1件作る。パラメーターは boolean の `daily=true` と enum の `provider=circleci`。InstaBox に移すときは同じスケジュールを `provider=instabox` に変更し、context に `INSTABOX_API_KEY` を追加する。両方のスケジュールを並行登録しない。
+4. CircleCI の接続を確認後、GitHub のリポジトリ変数 `CIRCLECI_PRIMARY=true` で日次処理と通常テストの重複起動を止める。カバレッジ集計は GitHub の CI — Unit Tests から手動で実行できる。戻す場合は CircleCI のスケジュールを止めてから変数を削除する。
 
-各サービスで自動課金・追加枠の購入を無効にし、無料枠を確認してから有効化する。GitHub Secrets は他社に引き継がれない。
+[InstaBox](https://instabox.sh/docs/ssh.md) では専用の一時マシンに最新 main を直接取得する。処理終了時に削除し、呼び出し元が落ちても作成から35分で削除される。無料プランで実行し、追加購入を無効にする。CircleCI から呼ぶと完了待ちにも CircleCI の時間を使う。
 
-1. [CircleCI](https://circleci.com/pricing/) でこのリポジトリを接続する。通常のブランチでは秘密情報なしで verify が走る。[Schedule Trigger](https://circleci.com/docs/guides/orchestrate/schedule-triggers/) は main に毎日1回、上表の時間帯、boolean パラメーター `daily=true` で作成する。組織の context `genesisvault-daily` はこのプロジェクトの保護された main に限定する。制限を設定できない場合は秘密情報を登録しない。
-2. CircleCI の上記 context に `GV_PUSH_TOKEN`（このリポジトリの Contents 読み書きだけを許可した期限付きトークン）、`GEMINI_API_KEY`、`GROQ_API_KEY`、`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`、`QAIZ_BASE_URL` を設定する。鍵は秘密変数にする。main への通常 push が許可されていることを確認する。保護ルールを迂回しない。予備側は Linear と VAIZ への通知を行わない。
-3. [InstaBox CI](https://instabox.sh/docs/ci.md) の GitHub App をこのリポジトリに接続後、Actions のリポジトリ変数 `GV_INSTABOX=true` で E2E のみ無料対応の instabox-medium に移す。起動上限で待機したら変数を削除し、再実行する。GitHub がジョブを配信できない間は使えない。
+**CircleCI の枠が尽きた場合**は、他の実行が停止済みであることを確認し、信頼できる端末の最新 main で、上記の鍵を環境変数に設定して `bash scripts/run-daily.sh instabox` を実行する。Node.js、npm、SSH が必要。GitHub Actions も CircleCI も経由しない。実行途中の失敗では自動で別環境に再送しない。
 
-### 切り替えの確認
-
-- main の `docs/agent-runs/last-completed` が当日の UTC 日付、または当日記事があれば予備は依存関係の取得前に終了する。審査による公開保留も完了に含む。記事の有無と審査理由は docs/gate-runs と docs/selection-runs で確認する。
-- 検証失敗やタイムアウトでは完了日を更新しない。並行更新で push が拒否された場合は最新 main の完了日を確認し、未完了なら新しいチェックアウトで再実行する。古い原稿を rebase しない。
-- GitHub 復旧後に予備の消費を止める場合は CircleCI のスケジュールを停止する。執筆用 API の利用枠は CI と独立している。
+- 当日の UTC 日付が `docs/agent-runs/last-completed` にある場合や当日の記事がある場合は再生成しない。審査保留も完了に含む。競合時は rebase せず最新 main の状態を確認する。
+- 動画企画の受け渡しだけが失敗した場合は最新 main で `bun run video:brief --date YYYY-MM-DD` を実行し、data/video-briefs.json の差分を保存する。
+- ブラウザテストは別設定。[InstaBox CI](https://instabox.sh/docs/ci.md) の GitHub App を接続し、リポジトリ変数 `GV_INSTABOX=true` で instabox-medium に移す。GitHub がジョブを配信できない間はこの経路は停止する。

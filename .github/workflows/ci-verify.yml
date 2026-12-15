@@ -8,6 +8,7 @@ name: CI — Verify Gate
 # machine" and "green in CI" mean the same thing.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -18,6 +19,7 @@ permissions:
 
 jobs:
   verify:
+    if: vars.CIRCLECI_PRIMARY != 'true' || github.event_name == 'workflow_dispatch'
     name: Deterministic Verify Gate
     runs-on: ubuntu-latest
 
