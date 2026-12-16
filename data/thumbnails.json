@@ -3036,6 +3036,19 @@
         "散歩・日常": 9,
         "自己成長": 10
       }
+    },
+    {
+      "slug": "2026-12-16-post-6dours",
+      "date": "2026-12-16",
+      "theme": "ひとり旅",
+      "sceneId": "old-street",
+      "prompt": "an empty old stone street with lanterns at twilight, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "ひとり旅": 24,
+        "読書": 3,
+        "瞑想・マインドフルネス": 1,
+        "散歩・日常": 6
+      }
     }
   ]
 }
