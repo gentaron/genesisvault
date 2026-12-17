@@ -25,3 +25,5 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+
+/.reader-runtime/
