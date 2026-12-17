@@ -29,7 +29,8 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
         messages: [
           {
             role: 'system',
-            content: '日本語の編集者。本文のみ。## で始まる見出しを3つ置き、各節は約400字。段落は空行で区切る。',
+            content:
+              '日本語の編集者。本文のみ。## で始まる見出しを3つ置き、各節は約400字。段落は空行で区切る。',
           },
           { role: 'user', content: prompt.replaceAll('<|', '＜｜') },
         ],

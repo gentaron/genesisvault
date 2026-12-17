@@ -1,8 +1,5 @@
 name: Local writing check
 on:
-  push:
-    branches: ['feat/release-checks-1217']
-    paths: ['scripts/local-writer.sh', 'src/lib/ai/local-writer.ts']
   workflow_dispatch:
 permissions:
   contents: read
