@@ -1,0 +1,24 @@
+[build]
+  publish = "dist"
+  command = "bun run build && node security/reader-session.mjs"
+
+[functions]
+  node_bundler = "esbuild"
+
+[functions.reader]
+  included_files = ["src/content/posts/**", ".reader-runtime/session.key"]
+
+[[redirects]]
+  from = "/api/article/:slug"
+  to = "/.netlify/functions/reader?article=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/api/unlock"
+  to = "/.netlify/functions/reader"
+  status = 200
+
+[[redirects]]
+  from = "/api/unlock-legacy"
+  to = "/.netlify/functions/reader"
+  status = 200

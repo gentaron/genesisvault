@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyMessage } from 'viem';
-import { buildUnlockCookie, hmacVerify, isAllowedWallet, verifyUsdcPayment } from './_lib/paywall';
+import { buildUnlockCookie, hmacVerify, isAllowedWallet, RECEIVER, verifyUsdcPayment } from './_lib/paywall';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -39,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       'Set-Cookie',
       `__Host-gv_nonce=${nonce}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=300`,
     );
-    return res.status(200).json({ message });
+    return res.status(200).json({ message, receiver: RECEIVER });
   }
   try {
     if (

@@ -23,4 +23,6 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run verify
+      - if: failure()
+        run: bunx astro check
       - run: bun run build

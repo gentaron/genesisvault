@@ -18,6 +18,7 @@ import {
   onAccountsChanged,
   onChainChanged,
   payThreeUsdc,
+  RECEIVER_ADDRESS,
   type WalletProvider,
 } from '../lib/web3/pay';
 import {
@@ -149,7 +150,9 @@ async function handlePayment(addr: string): Promise<void> {
       challenge: true,
       txHash: '0x' + '0'.repeat(64),
     });
-    if (!preflight.message) throw new Error('決済サービスを利用できません。');
+    if (!preflight.message || preflight.receiver !== RECEIVER_ADDRESS.toLowerCase()) {
+      throw new Error('決済サービスを利用できません。');
+    }
     const hash = await payThreeUsdc(currentProvider);
 
     if (!isValidTxHash(hash)) {
@@ -263,7 +266,7 @@ function renderWalletPanel(addr: string): void {
             </svg>
             \u30aa\u30fc\u30ca\u30fc\u89e3\u9664
           </button>`
-          : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button>`
+          : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button><button id="restore-access" class="gv-btn-small">購入済みの取引を復元</button>`
       }
       <p id="pay-error" class="gv-error" style="display:none;"></p>
     </div>
@@ -276,6 +279,14 @@ function renderWalletPanel(addr: string): void {
     });
     currentCleanupFns = [];
     renderConnectButton();
+  });
+
+  document.getElementById('restore-access')?.addEventListener('click', () => {
+    const hash = prompt('購入時のEthereum取引ハッシュを入力してください。再送金は不要です。');
+    if (isValidTxHash(hash)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ wallet: addr, txHash: hash }));
+      void markPaid(addr, hash);
+    }
   });
 
   const payBtn = document.getElementById('btn-pay');
