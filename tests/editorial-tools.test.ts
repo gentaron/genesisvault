@@ -80,3 +80,30 @@ it('exercises the live judge diagnostic with offline model responses', async () 
   await expect(import('../scripts/judge-smoke.mjs')).rejects.toThrow('unanswered');
   expect(fetcher.mock.calls.length).toBeGreaterThan(5);
 });
+
+it('syncs only validated editorial files and normalizes past titles offline', async () => {
+  const writeFile = vi.fn();
+  const readFile = vi.fn(async (file: string) => {
+    if (file.endsWith('pipeline.json')) {
+      return JSON.stringify({ format: { dir: 'memory', upstream: 'https://example.invalid/' } });
+    }
+    if (file.endsWith('published.json')) return '{"titles":["first",{"title":"second"}]}';
+    return '';
+  });
+  const disk = { writeFile, readFile, mkdir: vi.fn() };
+  vi.doMock('node:fs/promises', () => ({ default: disk }));
+  vi.stubGlobal('process', Object.assign(Object.create(process), { argv: ['node', 'sync'] }));
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async (url: URL) => {
+    if (url.pathname.endsWith('published.json')) {
+      return Response.json({ titles: ['first', { title: 'second' }] });
+    }
+    if (url.pathname.endsWith('title.md')) return new Response('# タイトル');
+    return new Response(null, { status: 404 });
+  });
+  await import('../scripts/sync-ideaz.mjs');
+  expect(writeFile).toHaveBeenCalledTimes(2);
+  expect(writeFile.mock.calls[0][1]).toBe('# タイトル');
+  expect(JSON.parse(writeFile.mock.calls[1][1]).titles).toEqual(['first', 'second']);
+});

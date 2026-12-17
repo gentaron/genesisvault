@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     res.setHeader('Cache-Control', 'private, no-store');
-    const files = (await fs.readdir(POSTS_DIR)).filter(f => /\.mdx?$/.test(f));
+    const files = (await fs.readdir(POSTS_DIR)).filter((f) => /\.mdx?$/.test(f));
     const published = [];
     for (const file of files) {
       const source = await fs.readFile(path.join(POSTS_DIR, file), 'utf8');
@@ -51,8 +51,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (meta.draft || !Number.isFinite(date)) continue;
       published.push({ file, date, slug: String(meta.slug ?? file.replace(/\.mdx?$/, '')) });
     }
-    published.sort((a,b) => b.date - a.date || b.slug.localeCompare(a.slug, 'en'));
-    const index = published.findIndex(item => item.slug === slug);
+    published.sort((a, b) => b.date - a.date || b.slug.localeCompare(a.slug, 'en'));
+    const index = published.findIndex((item) => item.slug === slug);
     if (index < 0) return res.status(404).send('Not found');
     const postFile = published[index].file;
     if (index >= 2 && !hmacVerify(req.headers.cookie).valid) {

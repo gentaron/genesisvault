@@ -15,17 +15,17 @@
  */
 
 import {
-  initWalletDiscovery,
-  destroyWalletDiscovery,
-  getWallets,
-  type EIP6963ProviderDetail,
-} from '../lib/web3/wallets';
-import {
-  payThreeUsdc,
   onAccountsChanged,
   onChainChanged,
+  payThreeUsdc,
   type WalletProvider,
 } from '../lib/web3/pay';
+import {
+  destroyWalletDiscovery,
+  type EIP6963ProviderDetail,
+  getWallets,
+  initWalletDiscovery,
+} from '../lib/web3/wallets';
 
 /**
  * EIP-1193 のプロバイダーエラー。`code` は標準の Error には無いが、
@@ -77,8 +77,13 @@ async function proveWallet(wallet: string, txHash?: string) {
   if (!currentProvider) throw new Error('Connect wallet');
   const challenge = await unlockPost({ wallet, txHash, challenge: true });
   if (!challenge.message) throw new Error('Unlock unavailable');
-  const message = Array.from(new TextEncoder().encode(challenge.message), b => b.toString(16).padStart(2, '0')).join('');
-  const signature = await currentProvider.request({ method: 'personal_sign', params: ['0x' + message, wallet] });
+  const message = Array.from(new TextEncoder().encode(challenge.message), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+  const signature = await currentProvider.request({
+    method: 'personal_sign',
+    params: ['0x' + message, wallet],
+  });
   const result = await unlockPost({ wallet, txHash, signature });
   if (!result.ok) throw new Error('Verification failed');
   verified = true;
@@ -86,7 +91,11 @@ async function proveWallet(wallet: string, txHash?: string) {
 }
 
 async function attemptOwnerUnlock(addr: string): Promise<void> {
-  try { await proveWallet(addr); } catch { alert('ウォレットの署名を確認できませんでした。'); }
+  try {
+    await proveWallet(addr);
+  } catch {
+    alert('ウォレットの署名を確認できませんでした。');
+  }
 }
 
 function showPayError(
@@ -100,7 +109,8 @@ function showPayError(
     errEl.style.display = '';
   }
   if (payBtn) {
-    payBtn.textContent = '3 USDC \u3067\u5168\u30b3\u30f3\u30c6\u30f3\u30c4\u3092\u30a2\u30f3\u30ed\u30c3\u30af';
+    payBtn.textContent =
+      '3 USDC \u3067\u5168\u30b3\u30f3\u30c6\u30f3\u30c4\u3092\u30a2\u30f3\u30ed\u30c3\u30af';
     payBtn.disabled = false;
   }
 }
@@ -110,7 +120,11 @@ async function markPaid(wallet: string, txHash: string): Promise<void> {
     await proveWallet(wallet, txHash);
   } catch {
     const button = document.getElementById('btn-pay') as HTMLButtonElement | null;
-    showPayError(button, document.getElementById('pay-error'), '送金を繰り返さず、2ブロックの確認後に署名を再試行してください。');
+    showPayError(
+      button,
+      document.getElementById('pay-error'),
+      '送金を繰り返さず、2ブロックの確認後に署名を再試行してください。',
+    );
     if (button) button.textContent = '送金済みの取引を再確認';
   }
 }
@@ -130,30 +144,47 @@ async function handlePayment(addr: string): Promise<void> {
   try {
     // Step 1: Send the USDC transfer via viem
     payBtn.textContent = '\u30c8\u30e9\u30f3\u30b6\u30af\u30b7\u30e7\u30f3\u9001\u4fe1\u4e2d...';
-    const preflight = await unlockPost({ wallet: addr, challenge: true, txHash: '0x' + '0'.repeat(64) });
+    const preflight = await unlockPost({
+      wallet: addr,
+      challenge: true,
+      txHash: '0x' + '0'.repeat(64),
+    });
     if (!preflight.message) throw new Error('決済サービスを利用できません。');
     const hash = await payThreeUsdc(currentProvider);
 
     if (!isValidTxHash(hash)) {
-      showPayError(payBtn, errEl, '\u30a6\u30a9\u30ec\u30c3\u30c8\u304b\u3089\u7121\u52b9\u306a\u5fdc\u7b54\u3092\u53d7\u3051\u53d6\u308a\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002');
+      showPayError(
+        payBtn,
+        errEl,
+        '\u30a6\u30a9\u30ec\u30c3\u30c8\u304b\u3089\u7121\u52b9\u306a\u5fdc\u7b54\u3092\u53d7\u3051\u53d6\u308a\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
+      );
       return;
     }
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ wallet: addr, txHash: hash }));
     // Retain the payment reference for a retry without a second transfer.
-    payBtn.textContent = '\u30d6\u30ed\u30c3\u30af\u78ba\u8a8d\u4e2d... (\u6570\u5206\u304b\u304b\u308b\u5834\u5408\u304c\u3042\u308a\u307e\u3059)';
+    payBtn.textContent =
+      '\u30d6\u30ed\u30c3\u30af\u78ba\u8a8d\u4e2d... (\u6570\u5206\u304b\u304b\u308b\u5834\u5408\u304c\u3042\u308a\u307e\u3059)';
     await markPaid(addr, hash);
     paymentInProgress = false;
     applyPaywall();
   } catch (err: unknown) {
     if (err instanceof Error) {
       if (err.message.includes('User rejected') || err.message.includes('user rejected')) {
-        showPayError(payBtn, errEl, '\u30ad\u30e3\u30f3\u30bb\u30eb\u3055\u308c\u307e\u3057\u305f\u3002');
+        showPayError(
+          payBtn,
+          errEl,
+          '\u30ad\u30e3\u30f3\u30bb\u30eb\u3055\u308c\u307e\u3057\u305f\u3002',
+        );
       } else {
         showPayError(payBtn, errEl, err.message);
       }
     } else {
-      showPayError(payBtn, errEl, '\u9001\u91d1\u51e6\u7406\u4e2d\u306b\u30a8\u30e9\u30fc\u304c\u767a\u751f\u3057\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002');
+      showPayError(
+        payBtn,
+        errEl,
+        '\u9001\u91d1\u51e6\u7406\u4e2d\u306b\u30a8\u30e9\u30fc\u304c\u767a\u751f\u3057\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
+      );
     }
   }
 }
@@ -163,8 +194,8 @@ async function handlePayment(addr: string): Promise<void> {
 function setupWalletListeners(provider: WalletProvider): void {
   // Clean up previous listeners
   currentCleanupFns.forEach((fn) => {
-      fn();
-    });
+    fn();
+  });
   currentCleanupFns = [];
 
   // Account changes
@@ -173,8 +204,8 @@ function setupWalletListeners(provider: WalletProvider): void {
       // User disconnected their wallet — clear state and reset UI
       currentProvider = null;
       currentCleanupFns.forEach((fn) => {
-      fn();
-    });
+        fn();
+      });
       currentCleanupFns = [];
       renderConnectButton();
     } else if (accounts[0]) {
@@ -224,14 +255,15 @@ function renderWalletPanel(addr: string): void {
         <button id="btn-disconnect" class="gv-btn-small">Disconnect</button>
       </div>
       <div class="gv-wallet-card-divider"></div>
-      ${isOwner
-        ? `<button id="btn-pay" class="gv-btn-pay">
+      ${
+        isOwner
+          ? `<button id="btn-pay" class="gv-btn-pay">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
             </svg>
             \u30aa\u30fc\u30ca\u30fc\u89e3\u9664
           </button>`
-        : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button>`
+          : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button>`
       }
       <p id="pay-error" class="gv-error" style="display:none;"></p>
     </div>
@@ -290,7 +322,7 @@ function renderWalletPicker(wallets: EIP6963ProviderDetail[]): void {
             ${w.info.icon ? `<img src="${w.info.icon}" alt="${w.info.name}" class="gv-wallet-picker-icon" width="32" height="32" />` : '<div class="gv-wallet-picker-icon-placeholder"></div>'}
             <span class="gv-wallet-picker-name">${w.info.name}</span>
           </button>
-        `
+        `,
           )
           .join('')}
       </div>
@@ -340,7 +372,9 @@ async function connectToWallet(wallet: EIP6963ProviderDetail): Promise<void> {
 
     const addr = accounts[0];
     if (!isValidAddress(addr)) {
-      alert('\u30a6\u30a9\u30ec\u30c3\u30c8\u304b\u3089\u7121\u52b9\u306a\u30a2\u30c9\u30ec\u30b9\u3092\u53d7\u3051\u53d6\u308a\u307e\u3057\u305f\u3002');
+      alert(
+        '\u30a6\u30a9\u30ec\u30c3\u30c8\u304b\u3089\u7121\u52b9\u306a\u30a2\u30c9\u30ec\u30b9\u3092\u53d7\u3051\u53d6\u308a\u307e\u3057\u305f\u3002',
+      );
       return;
     }
 
@@ -356,7 +390,9 @@ async function connectToWallet(wallet: EIP6963ProviderDetail): Promise<void> {
   } catch (err: unknown) {
     // 4001 = EIP-1193 の「ユーザーが要求を拒否」。拒否は失敗ではないので黙って返す。
     if (err instanceof Error && (err as ProviderRpcError).code !== 4001) {
-      alert('\u30a6\u30a9\u30ec\u30c3\u30c8\u63a5\u7d9a\u306b\u5931\u6557\u3057\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002');
+      alert(
+        '\u30a6\u30a9\u30ec\u30c3\u30c8\u63a5\u7d9a\u306b\u5931\u6557\u3057\u307e\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
+      );
     }
   }
 }
@@ -364,7 +400,9 @@ async function connectToWallet(wallet: EIP6963ProviderDetail): Promise<void> {
 function handleConnectClick(): void {
   const wallets = getWallets();
   if (wallets.length === 0) {
-    alert('MetaMask\u306a\u3069\u306eEthereum\u5bfe\u5fdc\u30a6\u30a9\u30ec\u30c3\u30c8\u3092\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3057\u3066\u304f\u3060\u3055\u3044\u3002');
+    alert(
+      'MetaMask\u306a\u3069\u306eEthereum\u5bfe\u5fdc\u30a6\u30a9\u30ec\u30c3\u30c8\u3092\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
+    );
     return;
   }
 
@@ -414,9 +452,14 @@ function applyPaywall(): void {
 function init(): void {
   initWalletDiscovery();
   renderConnectButton();
-  unlockPost({ session: true }).then((data) => {
-    if (data.paid) { verified = true; applyPaywall(); }
-  }).catch(() => {});
+  unlockPost({ session: true })
+    .then((data) => {
+      if (data.paid) {
+        verified = true;
+        applyPaywall();
+      }
+    })
+    .catch(() => {});
 
   // Apply paywall visibility
   applyPaywall();

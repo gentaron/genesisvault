@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { verifyMessage } from 'viem';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { hmacVerify, buildUnlockCookie, verifyUsdcPayment, isAllowedWallet } from './_lib/paywall';
+import { verifyMessage } from 'viem';
+import { buildUnlockCookie, hmacVerify, isAllowedWallet, verifyUsdcPayment } from './_lib/paywall';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -9,7 +9,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   res.setHeader('Cache-Control', 'private, no-store');
-  if (req.body?.session) return res.status(200).json({ paid: hmacVerify(req.headers.cookie).valid });
+  if (req.body?.session)
+    return res.status(200).json({ paid: hmacVerify(req.headers.cookie).valid });
   const { wallet, txHash, signature } = req.body ?? {};
   if (!wallet || typeof wallet !== 'string') {
     return res.status(400).json({ error: 'Missing wallet' });
@@ -26,26 +27,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!process.env.PAYWALL_SECRET || process.env.PAYWALL_SECRET === 'change-me-in-production') {
     return res.status(500).json({ error: 'Unlock unavailable' });
   }
-  const nonce = req.body.challenge ? randomBytes(32).toString('hex')
+  const nonce = req.body.challenge
+    ? randomBytes(32).toString('hex')
     : req.headers.cookie?.match(/(?:^|; *)__Host-gv_nonce=([a-f0-9]{64})(?:;|$)/)?.[1];
   if (!nonce) return res.status(401).json({ error: 'Wallet signature required' });
-  const message = ['Genesis Vault sign-in', req.headers.host, wallet.toLowerCase(), nonce].join('\n');
+  const message = ['Genesis Vault sign-in', req.headers.host, wallet.toLowerCase(), nonce].join(
+    '\n',
+  );
   if (req.body.challenge) {
-    res.setHeader('Set-Cookie', `__Host-gv_nonce=${nonce}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=300`);
+    res.setHeader(
+      'Set-Cookie',
+      `__Host-gv_nonce=${nonce}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=300`,
+    );
     return res.status(200).json({ message });
   }
   try {
-    if (typeof signature !== 'string' || !await verifyMessage({
-      address: wallet as `0x${string}`, message, signature: signature as `0x${string}`,
-    })) return res.status(401).json({ error: 'Invalid wallet signature' });
+    if (
+      typeof signature !== 'string' ||
+      !(await verifyMessage({
+        address: wallet as `0x${string}`,
+        message,
+        signature: signature as `0x${string}`,
+      }))
+    )
+      return res.status(401).json({ error: 'Invalid wallet signature' });
     if (!owner) {
-    const result = await verifyUsdcPayment(wallet, txHash);
-    if (!result.ok) {
-      return res.status(result.status).json({ error: result.error });
+      const result = await verifyUsdcPayment(wallet, txHash);
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error });
+      }
     }
-
-    }
-    res.setHeader('Set-Cookie', [buildUnlockCookie(wallet), '__Host-gv_nonce=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);
+    res.setHeader('Set-Cookie', [
+      buildUnlockCookie(wallet),
+      '__Host-gv_nonce=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+    ]);
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('Unlock error:', err);
