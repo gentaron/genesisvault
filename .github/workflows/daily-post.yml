@@ -55,7 +55,10 @@ jobs:
         if: vars.GV_DISABLE_LOCAL != '1'
         timeout-minutes: 8
         continue-on-error: true
-        run: bash scripts/local-writer.sh
+        run: |
+          if ! compgen -G "src/content/posts/$(date -u +%F)-*.md" >/dev/null; then
+            bash scripts/local-writer.sh
+          fi
 
       # 今日の記事が既にある日（手動実行の後など）も 0 秒で抜けない。二重投稿だけを止め、
       # Tessa・Kaia・台帳・Juno の選定・Clef の事後審査は毎回通す（観測モード）。
