@@ -4,7 +4,15 @@ dir=$(mktemp -d)
 cd "$dir"
 curl -fsSL --retry 2 --max-time 300 -o writer.gguf https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
 echo '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597  writer.gguf' | sha256sum -c -
-echo 'FROM /weights/writer.gguf' > Modelfile
+cat > Modelfile <<'MODEL'
+FROM /weights/writer.gguf
+TEMPLATE """{{ range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+MODEL
 chmod 755 "$dir"
 chmod 644 writer.gguf Modelfile
 docker run -d --name gv-writer --memory=7g --cpus=3 --cap-drop ALL --security-opt no-new-privileges \

@@ -27,12 +27,11 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
         model: 'gv-qwen',
         stream: true,
         messages: [
-          { role: 'user', content: prompt },
           {
-            role: 'user',
-            content:
-              '日本語の本文のみ。## で始まる見出しを3つ置き、各節は約400字。各節の段落は空行で区切る。3節目の短い結びで必ず終える。',
+            role: 'system',
+            content: '日本語の編集者。本文のみ。## で始まる見出しを3つ置き、各節は約400字。段落は空行で区切る。',
           },
+          { role: 'user', content: prompt.replaceAll('<|', '＜｜') },
         ],
         options: { num_ctx: 16384, num_predict: 2600, temperature: 0.55, num_thread: 3 },
       }),
@@ -58,8 +57,9 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
             const prefix = article.slice(0, 2000);
             const boundary = prefix.lastIndexOf('\n\n');
             const candidate = prefix.slice(0, Math.max(0, boundary)).trim();
-            console.log('[Sophia] over budget, complete paragraphs:', candidate.length);
-            if ((candidate.match(/^## .+/gm) ?? []).length < 3) return null;
+            const headings = candidate.match(/^## /gm)?.length ?? 0;
+            console.log('[Sophia] paragraphs', candidate.length, headings);
+            if (headings < 3) return null;
             return /[。！？）」』]$/.test(candidate) && validDraft(candidate) ? candidate : null;
           }
           if (data.done) {
