@@ -28,6 +28,7 @@ jobs:
           git diff --no-color -- security scripts/local-writer-check.mjs src/lib/ai/local-writer.ts src/lib/ai/generate.ts
           git restore -- security scripts/local-writer-check.mjs src/lib/ai/local-writer.ts src/lib/ai/generate.ts
           bunx biome check . --reporter=json --max-diagnostics=none > "$RUNNER_TEMP/diagnostics.json" || true
-          jq -r '.diagnostics[] | select(.severity=="error") | [.location.path.file,.category] | @tsv' "$RUNNER_TEMP/diagnostics.json" | sort | uniq -c | head -120
-      - run: bun run build
+          jq -r '.diagnostics[] | select(.severity=="error") | [.location.path,.category] | @tsv' "$RUNNER_TEMP/diagnostics.json" | sort | uniq -c | head -120
       - run: bun run verify
+      - if: always()
+        run: bun run build

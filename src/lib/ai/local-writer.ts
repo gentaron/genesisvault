@@ -26,7 +26,13 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
       body: JSON.stringify({
         model: 'gv-qwen',
         stream: true,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          { role: 'user', content: prompt },
+          {
+            role: 'user',
+            content: '日本語の本文のみ。## で始まる見出しを3つ置き、各節は約400字。各節の段落は空行で区切る。3節目の短い結びで必ず終える。',
+          },
+        ],
         options: { num_ctx: 16384, num_predict: 2600, temperature: 0.55, num_thread: 3 },
       }),
     });
@@ -46,7 +52,15 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
           const data = JSON.parse(line);
           if (data.error) return null;
           article += data.message?.content ?? '';
-          if (article.length > 2050) return null;
+          if (article.length > 2000) {
+            // Offer the editor only whole paragraphs, never a partial sentence.
+            const prefix = article.slice(0, 2000);
+            const boundary = prefix.lastIndexOf('\n\n');
+            const candidate = prefix.slice(0, Math.max(0, boundary)).trim();
+            console.log('[Sophia] over budget, complete paragraphs:', candidate.length);
+            if ((candidate.match(/^## .+/gm) ?? []).length < 3) return null;
+            return /[。！？）」』]$/.test(candidate) && validDraft(candidate) ? candidate : null;
+          }
           if (data.done) {
             console.log('[Sophia] draft chars', article.length, 'tokens', data.eval_count);
             if (data.done_reason !== 'stop' || (data.prompt_eval_count ?? 0) >= 13784) return null;

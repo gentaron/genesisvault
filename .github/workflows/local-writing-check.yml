@@ -1,5 +1,8 @@
 name: Local writing check
 on:
+  push:
+    branches: ['feat/release-checks-1217']
+    paths: ['scripts/local-writer-check.mjs']
   workflow_dispatch:
 permissions:
   contents: read
