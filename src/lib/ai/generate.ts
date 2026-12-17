@@ -1,3 +1,4 @@
+import { localDraft } from './local-writer.js';
 /**
  * Phase γ — Fallback Generation
  *
@@ -92,11 +93,11 @@ export async function generateWithFallback<T>(opts: {
     attempts: providers.length,
     latencyMs: Date.now() - startTime,
     success: false,
-    errors: errors.map(e => ({ provider: e.provider, message: String(e.error) })),
+    errors: errors.map((e) => ({ provider: e.provider, message: String(e.error) })),
   });
 
   throw new AggregateError(
-    errors.map(e => e.error),
+    errors.map((e) => e.error),
     `All ${providers.length} providers exhausted for ${opts.agentName}`,
   );
 }
@@ -112,6 +113,25 @@ export async function generateTextWithFallback(opts: {
   temperature?: number;
   abortSignal?: AbortSignal;
 }): Promise<TextFallbackResult> {
+  if (opts.agentId === 'VE-002') {
+    const started = Date.now();
+    const text = await localDraft(opts.prompt, opts.abortSignal);
+    opts.abortSignal?.throwIfAborted();
+    if (text) {
+      const latencyMs = Date.now() - started;
+      const providerUsed = 'local-qwen3-4b-instruct-2507';
+      recordTelemetry({
+        timestamp: new Date().toISOString(),
+        agentId: opts.agentId,
+        agentName: opts.agentName,
+        provider: providerUsed,
+        attempts: 1,
+        latencyMs,
+        success: true,
+      });
+      return { text, providerUsed, attempts: 1, latencyMs };
+    }
+  }
   const route = getAgentRoute(opts.agentId);
   const providers = orderProvidersForAgent(buildProviderChain(), opts.agentId);
   const errors: { provider: string; error: unknown }[] = [];
@@ -128,7 +148,7 @@ export async function generateTextWithFallback(opts: {
         temperature: opts.temperature ?? route.temperature,
         abortSignal: opts.abortSignal,
       });
-      if (text && text.trim()) {
+      if (text?.trim()) {
         const latencyMs = Date.now() - startTime;
         recordTelemetry({
           timestamp: new Date().toISOString(),
@@ -162,7 +182,12 @@ export async function generateTextWithFallback(opts: {
       latencyMs,
       success: true,
     });
-    return { text: geminiText, providerUsed: 'gemini-direct-rest', attempts: providers.length + 1, latencyMs };
+    return {
+      text: geminiText,
+      providerUsed: 'gemini-direct-rest',
+      attempts: providers.length + 1,
+      latencyMs,
+    };
   }
 
   recordTelemetry({
@@ -173,11 +198,11 @@ export async function generateTextWithFallback(opts: {
     attempts: providers.length,
     latencyMs: Date.now() - startTime,
     success: false,
-    errors: errors.map(e => ({ provider: e.provider, message: String(e.error) })),
+    errors: errors.map((e) => ({ provider: e.provider, message: String(e.error) })),
   });
 
   throw new AggregateError(
-    errors.map(e => e.error),
+    errors.map((e) => e.error),
     `All ${providers.length} providers exhausted for ${opts.agentName}`,
   );
 }
@@ -223,8 +248,8 @@ export async function callGeminiDirect(
         if (text) return text.trim();
       } catch (err) {
         if ((err as HttpError).status === 429 && attempt < maxRetries) {
-          const delay = baseDelay * Math.pow(2, attempt);
-          await new Promise(r => setTimeout(r, delay));
+          const delay = baseDelay * 2 ** attempt;
+          await new Promise((r) => setTimeout(r, delay));
           continue;
         }
         break;

@@ -1,8 +1,7 @@
-import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
-import tailwindcss from '@tailwindcss/vite';
-
 import sentry from '@sentry/astro';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'astro/config';
 
 // NOTE: API routes (unlock, article, unlock-legacy) are deployed as Vercel
 // serverless functions in the `api/` directory. They use `@vercel/node`.
@@ -25,12 +24,12 @@ export default defineConfig({
   markdown: {
     shikiConfig: {
       theme: 'github-light',
-      wrap: true
-    }
+      wrap: true,
+    },
   },
 
   vite: {
     plugins: [tailwindcss()],
-    sourcemap: true,  // Required for Sentry source maps
+    build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false },
   },
 });

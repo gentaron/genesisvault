@@ -6,7 +6,7 @@ import { findIllustration, transitionName } from '../../lib/art/resolve';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => data.draft !== true);
-  const sorted = posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const sorted = posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'));
   return sorted.map((post, index) => ({
     params: { slug: post.slug },
     props: { post, postIndex: index },
@@ -74,6 +74,7 @@ const postJsonLd: Record<string, unknown>[] = Astro.site
 ---
 
 <BaseLayout
+  noindex={postIndex >= 2}
   title={`${title} — Genesis Vault`}
   description={description}
   keywords={keywords}
@@ -111,6 +112,13 @@ const postJsonLd: Record<string, unknown>[] = Astro.site
 
     <PostArt slug={post.slug} title={title} tags={tags} variant="hero" />
 
+    {postIndex >= 2 ? (
+      <div id="article-body" data-pagefind-ignore data-slug={post.slug}>
+        <h2 class="gv-gate-title">プレミアムコンテンツ</h2>
+        <p>最新2記事は無料です。過去の記事はウォレット認証後に読めます。</p>
+        <a class="gv-btn-connect" href="/">ホームからアンロック</a>
+      </div>
+    ) : (
     <div id="post-content" data-post-index={postIndex} data-pagefind-body>
       <div class="prose-custom">
         <Content />
@@ -126,10 +134,27 @@ const postJsonLd: Record<string, unknown>[] = Astro.site
       )}
     </div>
 
+    )}
     <footer style="margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--color-gray-light);">
       <a href="/" style="color: var(--color-gentle-green);">
         &larr; Home
       </a>
     </footer>
   </article>
+  <script>
+    async function openArticle() {
+      const gate = document.querySelector<HTMLElement>('#article-body[data-slug]');
+      if (!gate?.dataset.slug) return;
+      const response = await fetch('/api/article/' + encodeURIComponent(gate.dataset.slug), {
+        cache: 'no-store', redirect: 'error', credentials: 'same-origin',
+      });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/html')) return;
+      const content = document.createElement('div');
+      content.className = 'prose-custom';
+      content.id = 'post-content';
+      content.innerHTML = await response.text();
+      gate.replaceWith(content);
+    }
+    openArticle().catch(() => {});
+  </script>
 </BaseLayout>

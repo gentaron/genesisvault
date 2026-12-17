@@ -56,8 +56,8 @@ test.describe('Journey 5 — Unlock API validation', () => {
     expect(response.status()).toBe(400);
   });
 
-  test('unlock API handles unknown tx hash (404 from RPC)', async ({ request }) => {
-    // This tx doesn't exist, so the RPC should return no receipt
+  test('unlock API requires proof before checking a transaction', async ({ request }) => {
+    // A transaction reference alone cannot authorize a reader.
     const fakeHash = '0x' + '00'.repeat(32);
     const response = await request.post('/api/unlock', {
       data: {
@@ -66,6 +66,6 @@ test.describe('Journey 5 — Unlock API validation', () => {
       },
     });
     // Should be 404 (tx not found) or 500 (RPC error)
-    expect([404, 500]).toContain(response.status());
+    expect([401, 500]).toContain(response.status());
   });
 });

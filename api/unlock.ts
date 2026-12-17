@@ -1,45 +1,66 @@
+import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { buildUnlockCookie, verifyUsdcPayment, isAllowedWallet } from './_lib/paywall';
+import { verifyMessage } from 'viem';
+import { buildUnlockCookie, hmacVerify, isAllowedWallet, verifyUsdcPayment } from './_lib/paywall';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { wallet, txHash } = req.body;
-  if (!wallet) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (req.body?.session)
+    return res.status(200).json({ paid: hmacVerify(req.headers.cookie).valid });
+  const { wallet, txHash, signature } = req.body ?? {};
+  if (!wallet || typeof wallet !== 'string') {
     return res.status(400).json({ error: 'Missing wallet' });
   }
   if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) {
     return res.status(400).json({ error: 'Invalid wallet address' });
   }
 
-  // Whitelisted wallet: unlock without payment
-  if (isAllowedWallet(wallet)) {
-    try {
-      res.setHeader('Set-Cookie', buildUnlockCookie(wallet));
-    } catch (err) {
-      console.error('Cookie signing failed (PAYWALL_SECRET misconfigured?):', err);
-      return res.status(500).json({ error: 'Server configuration error: PAYWALL_SECRET not set' });
-    }
-    return res.status(200).json({ ok: true, method: 'whitelist' });
-  }
-
-  // Non-whitelisted wallets: require USDC payment
-  if (!txHash) {
-    return res.status(400).json({ error: 'Missing txHash' });
-  }
-  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+  const owner = isAllowedWallet(wallet);
+  if (!owner && !txHash) return res.status(400).json({ error: 'Missing txHash' });
+  if (!owner && (typeof txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(txHash))) {
     return res.status(400).json({ error: 'Invalid txHash' });
   }
-
+  if (!process.env.PAYWALL_SECRET || process.env.PAYWALL_SECRET === 'change-me-in-production') {
+    return res.status(500).json({ error: 'Unlock unavailable' });
+  }
+  const nonce = req.body.challenge
+    ? randomBytes(32).toString('hex')
+    : req.headers.cookie?.match(/(?:^|; *)__Host-gv_nonce=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (!nonce) return res.status(401).json({ error: 'Wallet signature required' });
+  const message = ['Genesis Vault sign-in', req.headers.host, wallet.toLowerCase(), nonce].join(
+    '\n',
+  );
+  if (req.body.challenge) {
+    res.setHeader(
+      'Set-Cookie',
+      `__Host-gv_nonce=${nonce}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=300`,
+    );
+    return res.status(200).json({ message });
+  }
   try {
-    const result = await verifyUsdcPayment(wallet, txHash);
-    if (!result.ok) {
-      return res.status(result.status).json({ error: result.error });
+    if (
+      typeof signature !== 'string' ||
+      !(await verifyMessage({
+        address: wallet as `0x${string}`,
+        message,
+        signature: signature as `0x${string}`,
+      }))
+    )
+      return res.status(401).json({ error: 'Invalid wallet signature' });
+    if (!owner) {
+      const result = await verifyUsdcPayment(wallet, txHash);
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error });
+      }
     }
-
-    res.setHeader('Set-Cookie', buildUnlockCookie(wallet));
+    res.setHeader('Set-Cookie', [
+      buildUnlockCookie(wallet),
+      '__Host-gv_nonce=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+    ]);
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('Unlock error:', err);

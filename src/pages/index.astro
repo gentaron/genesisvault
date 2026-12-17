@@ -7,7 +7,7 @@ const allPosts = await getCollection('posts', ({ data }) => {
   return data.draft !== true;
 });
 
-const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'));
 ---
 
 <BaseLayout title="Genesis Vault with Mina Eureka Ernst">
