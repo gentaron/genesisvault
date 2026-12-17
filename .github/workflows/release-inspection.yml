@@ -23,8 +23,8 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: |
-          bunx biome check --write tests/editorial-runtime.test.ts tests/editorial-tools.test.ts || true
-          git diff --no-color -- tests
-          git restore -- tests
+          bunx biome check --write tests/editorial-runtime.test.ts tests/editorial-tools.test.ts tests/article-access.test.ts api/unlock.ts api/article/*.ts src/scripts/wallet-ui.ts || true
+          git diff --no-color -- tests api src/scripts/wallet-ui.ts
+          git restore -- tests api src/scripts/wallet-ui.ts
       - run: bun run verify
       - run: bun run build

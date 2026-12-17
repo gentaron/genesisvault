@@ -55,85 +55,39 @@ function isValidTxHash(hash: unknown): hash is string {
   return typeof hash === 'string' && /^0x[0-9a-fA-F]{64}$/.test(hash);
 }
 
-function isServerPaid(): boolean {
-  return document.cookie.indexOf('gv_unlock=') !== -1;
-}
-
-function isLocalPaid(): boolean {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const d = JSON.parse(raw);
-    // Owner unlock: no txHash needed, just the owner flag + wallet + timestamp
-    if (d.ownerUnlock === true && d.paid === true && isValidAddress(d.wallet) && typeof d.timestamp === 'number') {
-      return true;
-    }
-    // Paid via USDC: requires a valid txHash
-    return (
-      d.paid === true &&
-      isValidTxHash(d.txHash) &&
-      isValidAddress(d.wallet) &&
-      typeof d.timestamp === 'number' &&
-      d.chain === 'ethereum'
-    );
-  } catch {
-    return false;
-  }
-}
-
+let verified = false;
 function isPaid(): boolean {
-  return isServerPaid() || isLocalPaid();
+  return verified;
 }
 
 function shortAddress(addr: string): string {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 }
 
-/**
- * Unlock content for the owner wallet.
- *
- * Strategy: set localStorage IMMEDIATELY (no server dependency),
- * then attempt to get a server cookie in the background for article pages.
- * This ensures the homepage paywall lifts instantly even if the API is down.
- */
-function unlockOwnerLocally(addr: string): void {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      paid: true,
-      wallet: addr.toLowerCase(),
-      chain: 'ethereum',
-      txHash: '',
-      timestamp: Date.now(),
-      ownerUnlock: true,
-    })
-  );
+async function unlockPost(body: Record<string, unknown>) {
+  const result = await fetch('/api/unlock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return result.json();
+}
+
+async function proveWallet(wallet: string, txHash?: string) {
+  if (!currentProvider) throw new Error('Connect wallet');
+  const challenge = await unlockPost({ wallet, txHash, challenge: true });
+  if (!challenge.message) throw new Error('Unlock unavailable');
+  const message = Array.from(new TextEncoder().encode(challenge.message), b => b.toString(16).padStart(2, '0')).join('');
+  const signature = await currentProvider.request({ method: 'personal_sign', params: ['0x' + message, wallet] });
+  const result = await unlockPost({ wallet, txHash, signature });
+  if (!result.ok) throw new Error('Verification failed');
+  verified = true;
   applyPaywall();
 }
 
-/**
- * Try to get a server-side unlock cookie (for gated article pages).
- * Fire-and-forget — failure is non-fatal since localStorage already unlocked the homepage.
- */
-function tryServerCookie(addr: string): void {
-  fetch('/api/unlock', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ wallet: addr }),
-    credentials: 'include',
-  }).catch(() => {
-    /* non-fatal: homepage already unlocked via localStorage */
-  });
-}
-
 async function attemptOwnerUnlock(addr: string): Promise<void> {
-  // 1. Instant client-side unlock (no server round-trip)
-  unlockOwnerLocally(addr);
-  // 2. Background: try to establish server cookie for article pages
-  tryServerCookie(addr);
+  try { await proveWallet(addr); } catch { alert('ウォレットの署名を確認できませんでした。'); }
 }
-
-// ─── Payment Logic ─────────────────────────────────────────────
 
 function showPayError(
   payBtn: HTMLButtonElement | null,
@@ -152,38 +106,12 @@ function showPayError(
 }
 
 async function markPaid(wallet: string, txHash: string): Promise<void> {
-  if (!isValidTxHash(txHash) || !isValidAddress(wallet)) return;
-
   try {
-    const response = await fetch('/api/unlock', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ txHash, wallet }),
-    });
-
-    const data = await response.json();
-
-    if (data.ok) {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          paid: true,
-          wallet: wallet.toLowerCase(),
-          chain: 'ethereum',
-          txHash,
-          timestamp: Date.now(),
-        })
-      );
-      applyPaywall();
-    } else {
-      const payBtn = document.getElementById('btn-pay') as HTMLButtonElement | null;
-      const errEl = document.getElementById('pay-error');
-      showPayError(payBtn, errEl, `\u30b5\u30fc\u30d0\u30fc\u691c\u8a3c\u306b\u5931\u6557\u3057\u307e\u3057\u305f: ${data.error || '\u4e0d\u660e\u306a\u30a8\u30e9\u30fc'}`);
-    }
+    await proveWallet(wallet, txHash);
   } catch {
-    const payBtn = document.getElementById('btn-pay') as HTMLButtonElement | null;
-    const errEl = document.getElementById('pay-error');
-    showPayError(payBtn, errEl, '\u30b5\u30fc\u30d0\u30fc\u306b\u63a5\u7d9a\u3067\u304d\u307e\u305b\u3093\u3002\u30cd\u30c3\u30c8\u30ef\u30fc\u30af\u3092\u78ba\u8a8d\u3057\u3066\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002');
+    const button = document.getElementById('btn-pay') as HTMLButtonElement | null;
+    showPayError(button, document.getElementById('pay-error'), '送金を繰り返さず、2ブロックの確認後に署名を再試行してください。');
+    if (button) button.textContent = '送金済みの取引を再確認';
   }
 }
 
@@ -202,6 +130,8 @@ async function handlePayment(addr: string): Promise<void> {
   try {
     // Step 1: Send the USDC transfer via viem
     payBtn.textContent = '\u30c8\u30e9\u30f3\u30b6\u30af\u30b7\u30e7\u30f3\u9001\u4fe1\u4e2d...';
+    const preflight = await unlockPost({ wallet: addr, challenge: true, txHash: '0x' + '0'.repeat(64) });
+    if (!preflight.message) throw new Error('決済サービスを利用できません。');
     const hash = await payThreeUsdc(currentProvider);
 
     if (!isValidTxHash(hash)) {
@@ -209,7 +139,8 @@ async function handlePayment(addr: string): Promise<void> {
       return;
     }
 
-    // Step 2: Server-side verification (receipt polling happens server-side via viem)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ wallet: addr, txHash: hash }));
+    // Retain the payment reference for a retry without a second transfer.
     payBtn.textContent = '\u30d6\u30ed\u30c3\u30af\u78ba\u8a8d\u4e2d... (\u6570\u5206\u304b\u304b\u308b\u5834\u5408\u304c\u3042\u308a\u307e\u3059)';
     await markPaid(addr, hash);
     paymentInProgress = false;
@@ -300,7 +231,7 @@ function renderWalletPanel(addr: string): void {
             </svg>
             \u30aa\u30fc\u30ca\u30fc\u89e3\u9664
           </button>`
-        : `<p style="color: var(--color-gray-dark); font-size: 0.85rem; text-align: center; padding: 0.5rem 0;">\u3053\u306e\u30a6\u30a9\u30ec\u30c3\u30c8\u306f\u30a2\u30af\u30bb\u30b9\u6a29\u304c\u3042\u308a\u307e\u305b\u3093</p>`
+        : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button>`
       }
       <p id="pay-error" class="gv-error" style="display:none;"></p>
     </div>
@@ -321,7 +252,12 @@ function renderWalletPanel(addr: string): void {
       if (isOwner) {
         attemptOwnerUnlock(addr);
       } else {
-        handlePayment(addr);
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (stored?.wallet?.toLowerCase() === addr.toLowerCase() && isValidTxHash(stored.txHash)) {
+          void markPaid(addr, stored.txHash);
+        } else if (confirm('Ethereumで3 USDCを送金します。別途ガス代がかかります。続けますか？')) {
+          void handlePayment(addr);
+        }
       }
     });
   }
@@ -412,10 +348,10 @@ async function connectToWallet(wallet: EIP6963ProviderDetail): Promise<void> {
     renderWalletPanel(addr);
     setupWalletListeners(wallet.provider as WalletProvider);
 
-    // Auto-unlock for whitelisted owner wallet (instant, no API dependency)
-    if (addr.toLowerCase() === OWNER_WALLET && !isPaid()) {
-      unlockOwnerLocally(addr);
-      tryServerCookie(addr);
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (stored?.wallet?.toLowerCase() === addr.toLowerCase() && isValidTxHash(stored.txHash)) {
+      const button = document.getElementById('btn-pay');
+      if (button) button.textContent = '署名して購入を復元';
     }
   } catch (err: unknown) {
     // 4001 = EIP-1193 の「ユーザーが要求を拒否」。拒否は失敗ではないので黙って返す。
@@ -475,60 +411,12 @@ function applyPaywall(): void {
 
 // ─── Legacy Migration ──────────────────────────────────────────
 
-function attemptLegacyMigration(): void {
-  if (isServerPaid() || !isLocalPaid()) return;
-
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (stored?.txHash && stored?.wallet) {
-      fetch('/api/unlock-legacy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ txHash: stored.txHash, wallet: stored.wallet }),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.migrated) {
-            localStorage.removeItem(STORAGE_KEY);
-            applyPaywall();
-          }
-        })
-        .catch(() => {
-          /* silently fail */
-        });
-    }
-  } catch {
-    /* silently fail */
-  }
-}
-
-// ─── Initialization ────────────────────────────────────────────
-
 function init(): void {
-  // Initialize EIP-6963 wallet discovery
   initWalletDiscovery();
-
-  // Set up connect button handler
   renderConnectButton();
-
-  // Sync server cookie → localStorage cache
-  if (isServerPaid() && !isLocalPaid()) {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        paid: true,
-        wallet: '',
-        chain: 'ethereum',
-        txHash: '',
-        timestamp: Date.now(),
-        serverVerified: true,
-        ownerUnlock: true,
-      })
-    );
-  }
-
-  // Legacy migration
-  attemptLegacyMigration();
+  unlockPost({ session: true }).then((data) => {
+    if (data.paid) { verified = true; applyPaywall(); }
+  }).catch(() => {});
 
   // Apply paywall visibility
   applyPaywall();

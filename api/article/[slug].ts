@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs/promises';
 import path from 'path';
-import { hmacVerify, isAllowedWallet } from '../_lib/paywall';
+import { parse } from 'yaml';
+import { hmacVerify } from '../_lib/paywall';
 
 const POSTS_DIR = path.join(process.cwd(), 'src/content/posts');
 
@@ -12,7 +13,7 @@ function extractMarkdownBody(raw: string): string {
 }
 
 function simpleMarkdownToHtml(md: string): string {
-  let html = md;
+  let html = md.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
   html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -38,35 +39,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const files = await fs.readdir(POSTS_DIR);
-    const postFile = files.find(f => f.replace(/\.md$/, '') === slug || f.includes(slug));
-    if (!postFile) {
-      return res.status(404).send('Not found');
+    res.setHeader('Cache-Control', 'private, no-store');
+    const files = (await fs.readdir(POSTS_DIR)).filter(f => /\.mdx?$/.test(f));
+    const published = [];
+    for (const file of files) {
+      const source = await fs.readFile(path.join(POSTS_DIR, file), 'utf8');
+      const header = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+      if (!header) continue;
+      const meta = parse(header[1]);
+      const date = Date.parse(meta.date);
+      if (meta.draft || !Number.isFinite(date)) continue;
+      published.push({ file, date, slug: String(meta.slug ?? file.replace(/\.mdx?$/, '')) });
     }
-
-    // Check if this is a free post (newest 2)
-    const sortedFiles = files.filter(f => f.endsWith('.md')).sort().reverse();
-    const postIndex = sortedFiles.indexOf(postFile);
-    const isFree = postIndex >= 0 && postIndex < 2;
-
-    if (isFree) {
-      const raw = await fs.readFile(path.join(POSTS_DIR, postFile), 'utf-8');
-      const body = extractMarkdownBody(raw);
-      const html = simpleMarkdownToHtml(body);
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      return res.status(200).send(html);
-    }
-
-    // Gated posts: verify access
-    // Accept either: (1) valid HMAC cookie with owner wallet, or
-    //                 (2) X-Owner-Wallet header matching the owner address
-    const ownerHeader = (req.headers['x-owner-wallet'] as string | undefined) || '';
-    const verification = hmacVerify(req.headers.cookie);
-    const wallet = verification.valid ? (verification.wallet || '') : '';
-    const authenticatedWallet = isAllowedWallet(wallet) ? wallet : (isAllowedWallet(ownerHeader) ? ownerHeader : '');
-
-    if (!authenticatedWallet) {
+    published.sort((a,b) => b.date - a.date || b.slug.localeCompare(a.slug, 'en'));
+    const index = published.findIndex(item => item.slug === slug);
+    if (index < 0) return res.status(404).send('Not found');
+    const postFile = published[index].file;
+    if (index >= 2 && !hmacVerify(req.headers.cookie).valid) {
       res.setHeader('Content-Type', 'text/plain');
       res.setHeader('WWW-Authenticate', 'X-Payment realm="USDC" price="3" chain="ethereum"');
       return res.status(402).send('Payment required');
@@ -76,7 +65,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = extractMarkdownBody(raw);
     const html = simpleMarkdownToHtml(body);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'private, max-age=300');
+
     return res.status(200).send(html);
   } catch (err) {
     console.error('Article endpoint error:', err);
