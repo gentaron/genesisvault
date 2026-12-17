@@ -30,7 +30,8 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
           { role: 'user', content: prompt },
           {
             role: 'user',
-            content: '日本語の本文のみ。## で始まる見出しを3つ置き、各節は約400字。各節の段落は空行で区切る。3節目の短い結びで必ず終える。',
+            content:
+              '日本語の本文のみ。## で始まる見出しを3つ置き、各節は約400字。各節の段落は空行で区切る。3節目の短い結びで必ず終える。',
           },
         ],
         options: { num_ctx: 16384, num_predict: 2600, temperature: 0.55, num_thread: 3 },

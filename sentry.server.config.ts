@@ -11,9 +11,7 @@ Sentry.init({
   tracesSampleRate: 0.1,
   environment: import.meta.env.MODE,
   release: import.meta.env.PUBLIC_GIT_SHA || undefined,
-  integrations: [
-    Sentry.nodeContextIntegration(),
-  ],
+  integrations: [Sentry.nodeContextIntegration()],
   // Performance monitoring
   profilesSampleRate: 0,
 });
