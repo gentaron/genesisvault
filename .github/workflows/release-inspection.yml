@@ -18,3 +18,14 @@ jobs:
       - run: node security/release-check.mjs --test
       - run: node security/release-check.mjs --tracked
       - run: bash security/ship-check.sh public
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Check changed modules
+        if: always()
+        run: |
+          bunx biome check --write security/*.mjs scripts/local-writer-check.mjs src/lib/ai/local-writer.ts src/lib/ai/generate.ts || true
+          git diff --no-color -- security scripts/local-writer-check.mjs src/lib/ai/local-writer.ts src/lib/ai/generate.ts
+          bun run verify
