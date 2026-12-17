@@ -1,3 +1,4 @@
+import { localDraft } from './local-writer.js';
 /**
  * Phase γ — Fallback Generation
  *
@@ -112,6 +113,25 @@ export async function generateTextWithFallback(opts: {
   temperature?: number;
   abortSignal?: AbortSignal;
 }): Promise<TextFallbackResult> {
+  if (opts.agentId === 'VE-002') {
+    const started = Date.now();
+    const text = await localDraft(opts.prompt, opts.abortSignal);
+    opts.abortSignal?.throwIfAborted();
+    if (text) {
+      const latencyMs = Date.now() - started;
+      const providerUsed = 'local-qwen3-4b-instruct-2507';
+      recordTelemetry({
+        timestamp: new Date().toISOString(),
+        agentId: opts.agentId,
+        agentName: opts.agentName,
+        provider: providerUsed,
+        attempts: 1,
+        latencyMs,
+        success: true,
+      });
+      return { text, providerUsed, attempts: 1, latencyMs };
+    }
+  }
   const route = getAgentRoute(opts.agentId);
   const providers = orderProvidersForAgent(buildProviderChain(), opts.agentId);
   const errors: { provider: string; error: unknown }[] = [];

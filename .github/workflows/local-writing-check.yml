@@ -1,0 +1,26 @@
+name: Local writing check
+on:
+  push:
+    branches: ['feat/release-checks-1217']
+    paths: ['scripts/local-writer*', 'src/lib/ai/local-writer.ts', '.github/workflows/local-writing-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bash scripts/local-writer.sh
+      - run: bun scripts/local-writer-check.mjs
+      - if: always()
+        run: docker rm -f gv-writer || true
+      - run: bun run verify:quick
+      - run: bun run build

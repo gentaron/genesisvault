@@ -579,8 +579,7 @@ async function main() {
   // 走査は 170 本強のローカルファイルで、LLM もネットワークも使わない。
   // 「導出できるものは導出する」ほうが、更新漏れの心配より安い。
   console.log('🧭 Building continuity ledger (過去記事との整合性)...');
-  let ledger = await loadLedger(ROOT_DIR);
-  const pastArticles = await loadDiaryArticles(ROOT_DIR);
+  let [ledger, pastArticles] = await Promise.all([loadLedger(ROOT_DIR), loadDiaryArticles(ROOT_DIR)]);
   try {
     const mined = runResearcher(pastArticles);
     ledger = runSummarizer(mined, ledger);

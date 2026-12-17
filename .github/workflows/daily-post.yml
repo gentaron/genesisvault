@@ -11,9 +11,14 @@ permissions:
   # GitHub Models の無料枠を GITHUB_TOKEN だけで呼ぶため（登録する鍵が増えない）
   models: read
 
+concurrency:
+  group: gv-daily-post
+  cancel-in-progress: false
+
 jobs:
   create-post:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
 
     # Bound at job level so a step's `if:` can test whether the optional
     # cross-repo token exists — the `secrets` context is not available in
@@ -46,6 +51,12 @@ jobs:
         continue-on-error: true
         run: bun scripts/sync-note.mjs
 
+      - name: Prepare isolated local writer
+        if: vars.GV_DISABLE_LOCAL != '1'
+        timeout-minutes: 8
+        continue-on-error: true
+        run: bash scripts/local-writer.sh
+
       # 今日の記事が既にある日（手動実行の後など）も 0 秒で抜けない。二重投稿だけを止め、
       # Tessa・Kaia・台帳・Juno の選定・Clef の事後審査は毎回通す（観測モード）。
       # 全工程の ✅/⚠️/❌/⏭️ と理由は Job Summary に表で出る。
@@ -69,6 +80,9 @@ jobs:
           PUBLIC_GIT_SHA: ${{ github.sha }}
           NODE_ENV: production
         run: bun scripts/auto-post.mjs
+
+      - if: always()
+        run: docker rm -f gv-writer || true
 
       # Phase κ — deterministic gate on generated output. Runs with no LLM
       # and no API key, so a bad generation is caught by a rule before it
