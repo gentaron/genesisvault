@@ -2,9 +2,13 @@
 let attempted = false;
 export function validDraft(value: unknown): value is string {
   if (typeof value !== 'string' || value.length < 1000 || value.length > 2000) return false;
-  if ((value.match(/[ぁ-んァ-ヶ一-龠]/g) ?? []).length < 500 || !/^## .+/m.test(value)) return false;
+  if ((value.match(/[ぁ-んァ-ヶ一-龠]/g) ?? []).length < 500 || !/^## .+/m.test(value))
+    return false;
   if (/^---|<[^>]+>|\x60\x60\x60|https?:|\]\(|^\s*\[.*\]:|<\|/im.test(value)) return false;
-  const lines = value.split('\n').map(line => line.trim()).filter(line => line.length > 12);
+  const lines = value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 12);
   return lines.length >= 3 && new Set(lines).size === lines.length;
 }
 
@@ -58,6 +62,6 @@ export async function localDraft(prompt: string, signal?: AbortSignal): Promise<
     console.warn('[Sophia] local generation unavailable');
     return null;
   } finally {
-    console.log('[Sophia] local draft elapsed_ms=' + (Date.now() - start));
+    console.log(`[Sophia] local draft elapsed_ms=${Date.now() - start}`);
   }
 }

@@ -93,11 +93,11 @@ export async function generateWithFallback<T>(opts: {
     attempts: providers.length,
     latencyMs: Date.now() - startTime,
     success: false,
-    errors: errors.map(e => ({ provider: e.provider, message: String(e.error) })),
+    errors: errors.map((e) => ({ provider: e.provider, message: String(e.error) })),
   });
 
   throw new AggregateError(
-    errors.map(e => e.error),
+    errors.map((e) => e.error),
     `All ${providers.length} providers exhausted for ${opts.agentName}`,
   );
 }
@@ -148,7 +148,7 @@ export async function generateTextWithFallback(opts: {
         temperature: opts.temperature ?? route.temperature,
         abortSignal: opts.abortSignal,
       });
-      if (text && text.trim()) {
+      if (text?.trim()) {
         const latencyMs = Date.now() - startTime;
         recordTelemetry({
           timestamp: new Date().toISOString(),
@@ -182,7 +182,12 @@ export async function generateTextWithFallback(opts: {
       latencyMs,
       success: true,
     });
-    return { text: geminiText, providerUsed: 'gemini-direct-rest', attempts: providers.length + 1, latencyMs };
+    return {
+      text: geminiText,
+      providerUsed: 'gemini-direct-rest',
+      attempts: providers.length + 1,
+      latencyMs,
+    };
   }
 
   recordTelemetry({
@@ -193,11 +198,11 @@ export async function generateTextWithFallback(opts: {
     attempts: providers.length,
     latencyMs: Date.now() - startTime,
     success: false,
-    errors: errors.map(e => ({ provider: e.provider, message: String(e.error) })),
+    errors: errors.map((e) => ({ provider: e.provider, message: String(e.error) })),
   });
 
   throw new AggregateError(
-    errors.map(e => e.error),
+    errors.map((e) => e.error),
     `All ${providers.length} providers exhausted for ${opts.agentName}`,
   );
 }
@@ -243,8 +248,8 @@ export async function callGeminiDirect(
         if (text) return text.trim();
       } catch (err) {
         if ((err as HttpError).status === 429 && attempt < maxRetries) {
-          const delay = baseDelay * Math.pow(2, attempt);
-          await new Promise(r => setTimeout(r, delay));
+          const delay = baseDelay * 2 ** attempt;
+          await new Promise((r) => setTimeout(r, delay));
           continue;
         }
         break;

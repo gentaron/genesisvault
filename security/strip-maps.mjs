@@ -11,7 +11,10 @@ function clean(dir) {
     else if (file.name.endsWith('.map')) unlinkSync(path);
     else if (/\.(js|mjs|css)$/.test(path)) {
       const original = readFileSync(path, 'utf8');
-      const cleanText = original.replace(/^(?:\/\/[#@] sourceMappingURL=[^\r\n]+|\/\*# sourceMappingURL=[^\r\n]*?\*\/)\s*$/gm, '');
+      const cleanText = original.replace(
+        /^(?:\/\/[#@] sourceMappingURL=[^\r\n]+|\/\*# sourceMappingURL=[^\r\n]*?\*\/)\s*$/gm,
+        '',
+      );
       if (original !== cleanText) writeFileSync(path, cleanText);
     }
   }
