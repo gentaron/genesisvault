@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && node scripts/build-search.mjs",
+    "build": "astro build && node scripts/build-search.mjs && node security/release-check.mjs dist",
     "build:search": "node scripts/build-search.mjs",
     "preview": "astro preview",
     "astro": "astro",
