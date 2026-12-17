@@ -43,5 +43,5 @@ export async function handler(event: Event) {
     return response.status(400).json({ error: 'Invalid JSON' });
   }
   const req = { method: event.httpMethod, headers: event.headers, query: { slug }, body };
-  return (slug ? article : unlock)(req as VercelRequest, response as unknown as VercelResponse);
+  return (slug ? article : unlock)(req as unknown as VercelRequest, response as unknown as VercelResponse);
 }
