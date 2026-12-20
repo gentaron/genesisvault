@@ -4,6 +4,11 @@ on:
   schedule:
     # 毎日午後7時30分(MYT/UTC+8)に実行 = UTC 11:30
     - cron: '30 11 * * *'
+    # 取りこぼしの拾い直し（同じ UTC 日のうちに）。今日の記事が既にあれば
+    # today ジョブが数秒で止め、本体は起動しない（観測モードで分数を食わない）。
+    # 2026-12-17 / 12-19 は1回の見送りでその日の記事が消えていた（LM-027）。
+    - cron: '30 19 * * *'
+    - cron: '30 22 * * *'
   workflow_dispatch: # 手動実行も可能
 
 permissions:
@@ -16,7 +21,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 拾い直しの回（11:30 以外の schedule）だけ、今日の記事が既に main にあるかを見る。
+  # 11:30 の回と手動実行は従来どおり必ず本体を通す（観測モード込み）。
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_RETRY: ${{ github.event_name == 'schedule' && github.event.schedule != '30 11 * * *' }}
+        run: |
+          if [ "$IS_RETRY" != "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          today=$(date -u +%F)
+          if gh api "repos/${GITHUB_REPOSITORY}/contents/src/content/posts?ref=main" --jq '.[].name' | grep -q "^${today}-"; then
+            echo "今日（${today}）の記事は公開済み — 拾い直しは不要"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "今日（${today}）の記事がまだ無い — もう一度書く"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   create-post:
+    needs: today
+    if: needs.today.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
 

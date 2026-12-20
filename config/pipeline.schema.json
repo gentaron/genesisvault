@@ -976,6 +976,11 @@
         "enforceVeto": {
           "type": "boolean"
         },
+        "maxRewrites": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
         "jury": {
           "type": "object",
           "properties": {
@@ -1003,6 +1008,7 @@
         "mode",
         "thresholds",
         "enforceVeto",
+        "maxRewrites",
         "jury",
         "auditLogDir"
       ]
@@ -1118,6 +1124,11 @@
           "minimum": 1,
           "maximum": 5
         },
+        "salvageMinChars": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 40
+        },
         "enforceFrom": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -1146,6 +1157,7 @@
         "minSharedChars",
         "allowedShared",
         "maxRetries",
+        "salvageMinChars",
         "enforceFrom",
         "termWindowDays",
         "maxTermUses",

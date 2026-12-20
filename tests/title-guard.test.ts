@@ -8,6 +8,7 @@ import {
   listOverusedTerms,
   longestCommonSubstring,
   normalizeTitle,
+  salvageTitle,
 } from '../src/lib/pipeline/title-guard';
 
 const cfg: TitleGuardConfig = {
@@ -16,6 +17,7 @@ const cfg: TitleGuardConfig = {
   minSharedChars: 4,
   allowedShared: ['ポートフォリオ', 'ジャーナリング'],
   maxRetries: 3,
+  salvageMinChars: 12,
   enforceFrom: '2026-11-13',
   termWindowDays: 14,
   maxTermUses: 2,
@@ -114,5 +116,46 @@ describe('title guard — 同じ言い回しを降らせない（LM-022）', () 
       { file: 'c.md', date: '2026-11-14', title: '1万歩超えの昼' },
     ];
     expect(auditTitleEchoes(posts, cfg).map((x) => x.file)).toEqual(['c.md']);
+  });
+});
+
+describe('salvageTitle — 差し戻しで直らなかった日の救済（LM-027）', () => {
+  // 2026-12-19 の実例。3案とも「ると翌日」（区切りをまたぐ4文字）だけで落ちた。
+  const past = [
+    { date: '2026-12-05', title: '一行の日記を事実と解釈に分けると翌日の思考に何が残るか' },
+  ];
+  const clean = (t: string) => findTitleEchoes(t, past, '2026-12-19', cfg).length === 0;
+  const attempts = [
+    '観測メモの空白：事実の欠測とゼロを同じ書式で比べると翌日どこを確認すべきか分かる',
+    '測定できたゼロと欠測を同じ書式で比べると、翌日どこを確認すべきか',
+  ];
+
+  it('元の案はどれも検査に落ちる（前提の確認）', () => {
+    for (const t of attempts) expect(clean(t)).toBe(false);
+  });
+
+  it('区切りで切った前半が検査を通れば、それを返す', () => {
+    const got = salvageTitle(attempts, clean, cfg);
+    expect(got).not.toBeNull();
+    expect(clean(got as string)).toBe(true);
+    expect(got).toBe('測定できたゼロと欠測を同じ書式で比べると');
+  });
+
+  it('検査を通る元の案があれば、切り詰めずにそのまま返す（新しい案を優先）', () => {
+    expect(
+      salvageTitle(
+        ['古い案はこれで十分に長い見出しです', '新しい案もこれで十分に長い見出しです'],
+        () => true,
+        cfg,
+      ),
+    ).toBe('新しい案もこれで十分に長い見出しです');
+  });
+
+  it('salvageMinChars より短い断片は見出しにしない', () => {
+    expect(salvageTitle(['短い、断片だけ'], (t) => t !== '短い、断片だけ', cfg)).toBeNull();
+  });
+
+  it('どれも通らなければ null（従来どおり書かない）', () => {
+    expect(salvageTitle(attempts, () => false, cfg)).toBeNull();
   });
 });
