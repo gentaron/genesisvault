@@ -3063,6 +3063,18 @@
         "ジャーナリング": 1,
         "散歩・日常": 2
       }
+    },
+    {
+      "slug": "2026-12-20-post-rnuuqy",
+      "date": "2026-12-20",
+      "theme": "ひとり旅",
+      "sceneId": "train-window",
+      "prompt": "an empty train window view of distant mountains and a winding river at dusk, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "ひとり旅": 20,
+        "読書": 3,
+        "瞑想・マインドフルネス": 1
+      }
     }
   ]
 }
