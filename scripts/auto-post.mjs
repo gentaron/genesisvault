@@ -89,7 +89,7 @@ import {
   buildCanonFeedback,
   detectCanonViolations,
 } from '../src/lib/canon/canon.ts';
-import { findTitleEchoes, buildTitleEchoFeedback, listOverusedTerms } from '../src/lib/pipeline/title-guard.ts';
+import { findTitleEchoes, buildTitleEchoFeedback, listOverusedTerms, salvageTitle } from '../src/lib/pipeline/title-guard.ts';
 import { loadVaultDocs, buildIndex, searchVault, buildVaultBrief } from '../src/lib/vault/retrieve.ts';
 import {
   runClefReview,
@@ -802,27 +802,43 @@ async function main() {
             .map(a => `  - ${a.date}「${a.title}」`),
         ].filter(Boolean).join('\n')
       : '';
-    const checkTitle = (title) => {
+    // 使い回した言い回しは試行をまたいで貯める。直前の指摘だけ返すと、1回目に
+    // 禁じた言い回しが3回目に戻ってくる（2026-12-19 は「ると翌日」が2回続いた）。
+    const bannedEchoes = [];
+    const checkTitle = (title, { quiet = false } = {}) => {
       const dup = checkTitleDup(title);
       if (dup) return dup;
       const echoes = findTitleEchoes(title, pastArticles, todayISO());
       if (echoes.length > 0) {
-        console.warn(`  ⚠️  タイトルの使い回し: ${[...new Set(echoes.map(e => e.phrase))].join(' / ')}`);
-        return buildTitleEchoFeedback(echoes);
+        if (!quiet) {
+          console.warn(`  ⚠️  タイトルの使い回し: ${[...new Set(echoes.map(e => e.phrase))].join(' / ')}`);
+          bannedEchoes.push(...echoes);
+        }
+        return buildTitleEchoFeedback(quiet ? echoes : bannedEchoes);
       }
       const canonHits = findCanon(title, '');
       return canonHits.length > 0 ? buildCanonFeedback(canonHits) : '';
     };
     let titleRetries = 0;
     let titleFeedback = '';
+    const triedTitles = [];
     do {
       ceoPlan = await runLena(titles, styleSamples, assignedTheme, [enhancedContinuityBrief || continuityBrief, recentTitleBrief].filter(Boolean).join('\n\n'), trendBrief, titleFeedback, format.title);
+      triedTitles.push(ceoPlan.title);
       titleFeedback = checkTitle(ceoPlan.title);
       titleRetries++;
     } while (titleFeedback && titleRetries < TITLE_GUARD_CONFIG.maxRetries);
     if (titleFeedback) {
-      logAgent('SYSTEM', 'TitleGuard', 'failed', ceoPlan.title);
-      throw new Error(`Title guard failed after ${titleRetries} attempts: ${ceoPlan.title}`);
+      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-027）。
+      // 書かずに終わる日を作らないため。救った見出しも同じ checkTitle を全部通している。
+      const salvaged = salvageTitle(triedTitles, t => !checkTitle(t, { quiet: true }));
+      if (!salvaged) {
+        logAgent('SYSTEM', 'TitleGuard', 'failed', ceoPlan.title);
+        throw new Error(`Title guard failed after ${titleRetries} attempts: ${ceoPlan.title}`);
+      }
+      console.log(`  🩹 見出しを切り詰めて救済: 「${salvaged}」`);
+      logAgent('SYSTEM', 'TitleGuard', 'salvaged', salvaged);
+      ceoPlan = { ...ceoPlan, title: salvaged };
     }
 
     if (!validateCEOPlan(ceoPlan)) {
@@ -977,7 +993,7 @@ async function main() {
     // ── Clef 審査（判断モデル・Workers AI 無料枠） ─────────────────
     //
     // yes/no の確率と順序レベルだけで審査し、合否は閾値が決める。不合格なら
-    // 落ちた項目だけを指摘して1度だけ書き直させ、書き直しも決定論ゲートを通す。
+    // 落ちた項目だけを指摘して maxRewrites 回まで書き直させ、書き直しも決定論ゲートを通す。
     const reviewBrief = [
       selectionBrief,
       `テーマ: ${ceoPlan.theme}\nトピック: ${ceoPlan.topic}\n切り口: ${ceoPlan.angle}`,
@@ -992,8 +1008,10 @@ async function main() {
     for (const c of verdict.checks) {
       console.log(`   ${c.passed ? '✅' : '❌'} ${c.source === 'symbolic' ? '[記号] ' : ''}${c.label}: ${c.source === 'symbolic' ? (c.evidence ?? 'OK') : c.value == null ? '—' : `${Math.round(c.value * 100)}%`}`);
     }
-    if (!verdict.passed) {
-      console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
+    // 1回で諦めると「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17）。
+    // maxRewrites 回まで直させる。合格の基準と veto は変えない（LM-027）。
+    for (let rewrite = 1; !verdict.passed && rewrite <= CLEF_REVIEW_CONFIG.maxRewrites; rewrite++) {
+      console.warn(`   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します（${rewrite}/${CLEF_REVIEW_CONFIG.maxRewrites}）`);
       const rewritten = await runSophia(
         ceoPlan,
         seoData,

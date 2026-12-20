@@ -324,6 +324,12 @@ export const ClefReviewConfigSchema = z.object({
    */
   enforceVeto: z.boolean(),
   /**
+   * 不合格のとき、落ちた項目だけを指摘して何回まで書き直させるか。1回で諦めると
+   * 「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17、LM-027）。
+   * 書き直しも審査と決定論ゲートを全部通す。合格の基準は変えない。
+   */
+  maxRewrites: z.number().int().min(1).max(3),
+  /**
    * 陪審（PoLL）。Clef と Clef-flash を同時に呼び、veto は最も厳しい票、その他は平均で決める。
    * 陪審員の確率が maxDisagreement 以上割れた veto 項目は「判断不能」として不合格にする。
    * dualPolarity は yes/no を正向き・逆向きの2問で聞き、「はい」と答えがちな偏りを打ち消す。
@@ -380,6 +386,11 @@ export const TitleGuardConfigSchema = z.object({
   minSharedChars: z.number().int().min(3).max(12),
   allowedShared: z.array(z.string().min(1)),
   maxRetries: z.number().int().min(1).max(5),
+  /**
+   * maxRetries 回で直らなかったとき、出た案を区切りで切り詰めて救う（salvageTitle）。
+   * 救った見出しも検査は全部通す。これより短い断片は見出しにしない（LM-027）。
+   */
+  salvageMinChars: z.number().int().min(6).max(40),
   enforceFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /**
    * 語の使いすぎ。英数字・カタカナ・漢字の2文字以上の語が、直近 termWindowDays 日の

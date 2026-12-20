@@ -11,7 +11,9 @@
  * テーマ名のような一般語（allowedShared）は共有してよい。
  *
  * LLM もネットワークも使わない。止める場所は2つ:
- *   - 企画（Lena）の直後: 差し戻して書き直させる（maxRetries 回）。直らなければ書かない
+ *   - 企画（Lena）の直後: 差し戻して書き直させる（maxRetries 回）。直らなければ
+ *     これまでに出た案を区切り（、：— など）で切り詰めて、検査を通る見出しを探す
+ *     （salvageTitle）。それでも無ければ書かない。検査そのものは緩めない（LM-027）
  *   - `bun run verify`: enforceFrom 以降の公開記事で使い回しが1件でもあれば落ちる
  */
 
@@ -153,4 +155,52 @@ export function auditTitleEchoes(
     if (echoes.length > 0) out.push({ file: p.file, title: p.title, echoes });
   }
   return out;
+}
+
+/** 見出しを区切る記号。ここで切った断片も見出しとして成り立つ。 */
+const TITLE_BREAKS = /[、，,：:—―｜|／/\s　]+/;
+
+/**
+ * 差し戻しが maxRetries 回で直らなかった日の救済（LM-027）。
+ *
+ * 2026-12-19 は3案とも「〜比べると、翌日〜」の「ると翌日」だけで落ち、その日の記事が
+ * 消えた。共有していたのは区切りをまたぐ4文字で、前半だけなら見出しとして通る。
+ * 検査（isClean）は緩めずに、出た案そのものと、区切りで切った前半・断片を順に試し、
+ * 最初に通ったものを返す。どれも通らなければ null（従来どおり書かない）。
+ *
+ * 候補は「元の案（新しい順）→ 各案の先頭から区切りまでを伸ばした前半（長い順）→
+ * 各断片（長い順）」の順。短すぎる断片（salvageMinChars 未満）は見出しにしない。
+ */
+export function salvageTitle(
+  titles: string[],
+  isClean: (title: string) => boolean,
+  cfg: TitleGuardConfig = TITLE_GUARD_CONFIG,
+): string | null {
+  const seen = new Set<string>();
+  const pool: string[] = [];
+  const push = (t: string) => {
+    const v = t.trim().replace(/[、，,：:—―｜|／/]+$/, '');
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    pool.push(v);
+  };
+  const ordered = [...titles].reverse().filter(Boolean);
+  for (const t of ordered) push(t);
+  const heads: string[] = [];
+  const pieces: string[] = [];
+  for (const t of ordered) {
+    const parts = t.split(TITLE_BREAKS).filter(Boolean);
+    const seps = t.match(new RegExp(TITLE_BREAKS.source, 'g')) ?? [];
+    let head = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      head += parts[i];
+      heads.push(head);
+      head += seps[i] ?? '';
+    }
+    pieces.push(...parts);
+  }
+  const byLength = (a: string, b: string) => normalizeTitle(b).length - normalizeTitle(a).length;
+  for (const t of heads.sort(byLength)) push(t);
+  for (const t of pieces.sort(byLength)) push(t);
+  return pool.find((t) => normalizeTitle(t).length >= cfg.salvageMinChars && isClean(t)) ?? null;
 }
