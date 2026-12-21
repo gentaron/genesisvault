@@ -3075,6 +3075,17 @@
         "読書": 3,
         "瞑想・マインドフルネス": 1
       }
+    },
+    {
+      "slug": "2026-12-21-post-c0d8n2",
+      "date": "2026-12-21",
+      "theme": "瞑想・マインドフルネス",
+      "sceneId": "candle-breath",
+      "prompt": "a single candle flame in a dim minimal room, steam rising from a cup, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "瞑想・マインドフルネス": 8,
+        "AI・テクノロジー": 3
+      }
     }
   ]
 }
