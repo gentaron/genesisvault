@@ -33,16 +33,13 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Build site
-        run: bun run build
-        env:
-          PUBLIC_RECEIVER_ADDRESS: ${{ secrets.PUBLIC_RECEIVER_ADDRESS || '0x94Ac0Cbf9188E31979Ad1434d86Cdc75ddBEc10c' }}
-
+      # Playwright webServer builds dist once before starting the server.
       - name: Run E2E tests
         run: npx playwright test --workers="$WORKERS"
         env:
           WORKERS: ${{ steps.fleet.outputs.workers }}
           CI: true
+          PUBLIC_RECEIVER_ADDRESS: ${{ secrets.PUBLIC_RECEIVER_ADDRESS || '0x94Ac0Cbf9188E31979Ad1434d86Cdc75ddBEc10c' }}
 
       - name: Upload Playwright report
         if: always()
