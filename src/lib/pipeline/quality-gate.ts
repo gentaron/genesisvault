@@ -77,8 +77,34 @@ export function detectAiSlop(body: string): AiSlopReport {
   return { grandioseHeadings, clicheWords, binaryContrastCount, decorativeDashCount, boldRemnantCount };
 }
 
+const NUMBER_TOKEN = /[0-9０-９]+(?:[.,，．][0-9０-９]+)*/g;
+const PROPER_NOUN_TOKEN = /[A-Z][A-Za-z0-9]*(?:[.\-+][A-Za-z0-9]+)*/g;
+
+function normalizeNumber(token: string): string {
+  return token.normalize('NFKC').replace(/,/g, '');
+}
+
+/**
+ * Extract proper nouns and numeric values that appear in a rewritten body
+ * but are absent from the source memo. Deterministic, no network or model.
+ */
+export function detectUnsupportedAdditions(body: string, sourceMemo: string): string[] {
+  const memoNumbers = new Set((sourceMemo.match(NUMBER_TOKEN) || []).map(normalizeNumber));
+  const memorizedNames = new Set(
+    (sourceMemo.match(PROPER_NOUN_TOKEN) || []).map(token => token.toLowerCase()),
+  );
+  const additions = new Set<string>();
+  for (const token of body.match(NUMBER_TOKEN) || []) {
+    if (!memoNumbers.has(normalizeNumber(token))) additions.add(token);
+  }
+  for (const token of body.match(PROPER_NOUN_TOKEN) || []) {
+    if (token.length >= 2 && !memorizedNames.has(token.toLowerCase())) additions.add(token);
+  }
+  return [...additions];
+}
+
 /** Run all quality checks on the article body. */
-export function runQualityGate(body: string): QualityReport {
+export function runQualityGate(body: string, sourceMemo?: string): QualityReport {
   const checks: QualityCheck[] = [];
 
   // 1. Body length check
@@ -193,6 +219,21 @@ export function runQualityGate(body: string): QualityReport {
       severity: 'error',
     });
   }
+
+  // 12. Rewrite additions — warning only, compared against the source memo when given.
+  const unsupportedAdditions = sourceMemo === undefined
+    ? []
+    : detectUnsupportedAdditions(body, sourceMemo);
+  checks.push({
+    name: 'no_unsupported_additions',
+    passed: unsupportedAdditions.length === 0,
+    message: sourceMemo === undefined
+      ? '元メモ未指定のため改稿差分検査をスキップ'
+      : unsupportedAdditions.length > 0
+        ? `元メモに無い固有名詞・数値を検出: ${unsupportedAdditions.join('、')}`
+        : '元メモに無い固有名詞・数値なし',
+    severity: 'warning',
+  });
 
   // Calculate score using the configured penalties (default: error -25, warning -10)
   let score = 100;

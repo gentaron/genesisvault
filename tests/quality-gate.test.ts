@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { PIPELINE_CONFIG } from '../src/lib/pipeline/config';
 import {
   detectAiSlop,
+  detectUnsupportedAdditions,
   runQualityGate,
   validateFrontmatter,
 } from '../src/lib/pipeline/quality-gate.js';
@@ -153,6 +154,20 @@ describe('Quality Gate', () => {
       expect(headingCheck?.severity).toBe('warning');
       // Warnings alone must not flip `passed` to false.
       expect(report.passed).toBe(true);
+    });
+  });
+
+  describe('detectUnsupportedAdditions', () => {
+    it('warns about proper nouns and numbers added in a rewrite that are absent from the memo', () => {
+      const memo = '公園を4キロ歩いて、いつものカフェでコーヒーを飲んだ。';
+      const rewritten = '公園を4キロ歩いて、OpenAI の AIRBench について12件の論文を読んだ。';
+      expect(detectUnsupportedAdditions(rewritten, memo)).toEqual(
+        expect.arrayContaining(['OpenAI', 'AIRBench', '12']),
+      );
+      const report = runQualityGate(rewritten, memo);
+      const check = report.checks.find((c) => c.name === 'no_unsupported_additions');
+      expect(check?.passed).toBe(false);
+      expect(check?.severity).toBe('warning');
     });
   });
 
