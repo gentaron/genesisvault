@@ -47,6 +47,8 @@ export const PALETTES: Record<string, Palette> = {
   暗号資産: { sky: '#EEF0F6', ground: '#D3D8E8', accent: '#8C7BD1', ink: '#3D3F66' },
   自己成長: { sky: '#F3F6EC', ground: '#DDE7C8', accent: '#9CBF6B', ink: '#4D5E33' },
   'AI・テクノロジー': { sky: '#ECF3F4', ground: '#CFE3E6', accent: '#5FA3AE', ink: '#2F5560' },
+  '科学・発見': { sky: '#F1F0F8', ground: '#D9D6EC', accent: '#E3A857', ink: '#44406B' },
+  '社会・経済': { sky: '#F7F1EA', ground: '#E8D8C6', accent: '#6F9A8D', ink: '#5A4634' },
 };
 
 const DEFAULT_THEME = '散歩・日常';

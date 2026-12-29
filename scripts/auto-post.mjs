@@ -69,11 +69,14 @@ import {
   buildRegressionFeedback,
 } from '../src/lib/agents/continuity.ts';
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
-import { generateCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
+import { discoveryCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
+import {
+  buildNumberFeedback, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
+  mergePool, savePool, shortlist, sourceLine, unsupportedNumbers,
+} from '../src/lib/discovery/discovery.ts';
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
-import { EDITORIAL_METHODS, reviewedReleases } from '../src/lib/selection/editorial.ts';
 import { editorialEvidenceIssues, hasEditorialCitation } from '../src/lib/pipeline/editorial-evidence.ts';
-import { buildEvidenceFeedback, needsRewrite, pickTitle, preferRewrite, usedTitleEndings } from '../src/lib/pipeline/writer-guidance.ts';
+import { buildEvidenceFeedback, CONCRETE_GUIDE, needsRewrite, pickTitle, preferRewrite, usedTitleEndings } from '../src/lib/pipeline/writer-guidance.ts';
 import { semanticNearest } from '../src/lib/selection/semantic.ts';
 import { generateIllustration } from '../src/lib/art/illustrate.ts';
 import { findIllustration } from '../src/lib/art/resolve.ts';
@@ -557,16 +560,6 @@ async function main() {
 
   // Editorial intake is a separate lane. Old KB/RSS/market caches, QAIZ and
   // private Assetlog rows are deliberately not read, logged or sent to models.
-  let approvedReleases = [];
-  try {
-    const approvedFile = path.join(ROOT_DIR, 'config', 'editorial-release-approvals.json');
-    if ((await fs.stat(approvedFile)).size <= 16384) {
-      approvedReleases = reviewedReleases(JSON.parse(await fs.readFile(approvedFile, 'utf-8')), todayISO());
-    }
-  } catch { /* missing or invalid approvals add zero release candidates */ }
-  const editorial = [...approvedReleases, ...EDITORIAL_METHODS];
-  stage('VE-010 Tessa', '記事候補の出典', 'ok',
-    `審査済みリリース ${approvedReleases.length}件 / 検証方法カード ${EDITORIAL_METHODS.length}件`);
   const trendBrief = '';
 
   // ── Continuity subsystem (過去記事整合性) ──────────────────────
@@ -656,7 +649,17 @@ async function main() {
         .filter(h => h.date < selectionDate && publishedDays.has(h.date))
         .map(h => [h.date, h.theme]));
       const priorHooks = history.map(h => h.hook);
-      const candidates = generateCandidates(null, null, priorityList, SELECTION_CONFIG.maxCandidates, selectionDate, editorial);
+      // 発見カード（ADR-0026）。公開された研究の要旨だけを材料にし、感想のエッセイは候補に入れない。
+      const usedPapers = new Set(pastArticles.flatMap(a => a.text.match(/https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}/g) ?? []));
+      const discoveryNotes = [];
+      const papers = await fetchPapers(discoveryNotes);
+      const fresh = await makeCards(shortlist(papers, usedPapers), discoveryNotes);
+      const cards = mergePool(fresh, await loadPool(ROOT_DIR), usedPapers, selectionDate);
+      if (!DRY_RUN) await savePool(ROOT_DIR, cards);
+      for (const note of discoveryNotes) console.log(`  🔭 ${note}`);
+      stage('VE-010 Tessa', '発見カード（研究の要旨 → 検算）', cards.length ? 'ok' : 'warn',
+        `要旨${papers.length}本 → 新しいカード${fresh.length}枚 / 在庫こみ${cards.length}枚${discoveryNotes.length ? `（${discoveryNotes.join(' / ').slice(0, 200)}）` : ''}`);
+      const candidates = discoveryCandidates(cards, SELECTION_CONFIG.maxCandidates);
       const recentPosts = [...pastArticles]
         .sort((a, b) => b.date.localeCompare(a.date))
         .map(a => ({ date: a.date, title: a.title, theme: publishedSelection.get(a.date) }));
@@ -713,6 +716,10 @@ async function main() {
     stage('VE-012 Juno', 'テーマ選定', 'skip', process.env.GV_THEME ? `手動テーマ指定（GV_THEME=${process.env.GV_THEME}）` : 'selection.enabled=false');
   }
   const selectionBrief = buildSelectionBrief(selection);
+  const card = selection?.winner.card ?? null;
+  const writerGuide = card ? DISCOVERY_GUIDE : CONCRETE_GUIDE;
+  /** 研究の要旨に無い数字。発見の記事でだけ見る。 */
+  const badNumbers = text => (card ? unsupportedNumbers(text, `${card.paper.title} ${card.paper.abstract}`) : []);
 
   // ── 観測モード: 書かない日も、公開済みの今日の記事を Clef で事後審査して終える ──
   if (observeOnly) {
@@ -743,8 +750,8 @@ async function main() {
     try {
       const isTech = (selection?.winner.theme ?? process.env.GV_THEME) === 'AI・テクノロジー';
       format = {
-        writer: buildIdeazWriterBrief({ isTech }),
-        title: buildIdeazTitleRules(),
+        writer: buildIdeazWriterBrief({ isTech, discovery: Boolean(card) }),
+        title: [buildIdeazTitleRules(), card ? DISCOVERY_TITLE_RULES : ''].filter(Boolean).join('\n\n'),
         editor: buildIdeazEditorRules(),
       };
       console.log(`  📐 IDEAZ の型を執筆陣へ渡します（${format.writer.length}字）`);
@@ -816,6 +823,8 @@ async function main() {
         console.warn(`  ⚠️  タイトルの使い回し: ${[...new Set(echoes.map(e => e.phrase))].join(' / ')}`);
         return buildTitleEchoFeedback(echoes);
       }
+      const numbers = badNumbers(title);
+      if (numbers.length > 0) return `「${title}」: ${buildNumberFeedback(numbers)}`;
       const canonHits = findCanon(title, '');
       return canonHits.length > 0 ? buildCanonFeedback(canonHits) : '';
     };
@@ -844,7 +853,7 @@ async function main() {
     console.log('');
 
     // ── Agent 2: SEO (Chloe) ───────────────────────────────
-    seoData = await runChloe(ceoPlan);
+    seoData = await runChloe(ceoPlan, '', Boolean(card));
     if (!validateSEOData(seoData)) {
       console.warn('  ⚠️  SEO data validation failed — using fallback');
       logAgent('VE-003', 'Chloe Verdant', 'validation_failed', JSON.stringify(seoData));
@@ -875,7 +884,7 @@ async function main() {
       stage('Vault', '過去の記述の検索（RAG）', 'warn', err.message?.substring(0, 80));
     }
     const writerBrief = [selectionSection, continuityBrief, memoryBrief, vaultBrief].filter(Boolean).join('\n\n');
-    let draft = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, '', format.writer);
+    let draft = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, '', format.writer, writerGuide);
     if (!draft) throw new Error('Writer Agent returned empty');
 
     let regressions = findRegressions(ceoPlan.title, draft);
@@ -894,6 +903,7 @@ async function main() {
         trendBrief,
         feedback,
         format.writer,
+        writerGuide,
       );
       if (rewritten) {
         const remaining = findRegressions(ceoPlan.title, rewritten);
@@ -911,7 +921,7 @@ async function main() {
     if (draftCanon.length > 0) {
       console.warn(`  ⚠️  正典違反を検出（${draftCanon.map(v => `「${v.quote}」`).join(' ')}）。書き直しを指示します`);
       logAgent('SYSTEM', 'CanonGate', 'violation_detected', draftCanon.map(v => v.rule).join(', '));
-      const rewritten = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, buildCanonFeedback(draftCanon), format.writer);
+      const rewritten = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, buildCanonFeedback(draftCanon), format.writer, writerGuide);
       if (rewritten && findCanon(ceoPlan.title, rewritten).length === 0 && findRegressions(ceoPlan.title, rewritten).length === 0) {
         console.log('  ✅ 書き直しで正典違反が解消しました');
         draft = rewritten;
@@ -1000,7 +1010,10 @@ async function main() {
     for (const c of verdict.checks) {
       console.log(`   ${c.passed ? '✅' : '❌'} ${c.source === 'symbolic' ? '[記号] ' : ''}${c.label}: ${c.source === 'symbolic' ? (c.evidence ?? 'OK') : c.value == null ? '—' : `${Math.round(c.value * 100)}%`}`);
     }
-    const bodyIssues = body => editorialEvidenceIssues('', '', body);
+    const bodyIssues = body => [
+      ...editorialEvidenceIssues('', '', body, Boolean(card)),
+      ...(badNumbers(body).length ? ['numbers'] : []),
+    ];
     const firstIssues = bodyIssues(finalBody);
     if (needsRewrite(verdict, firstIssues)) {
       console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
@@ -1010,8 +1023,13 @@ async function main() {
         styleSamples,
         [selectionSection, continuityBrief, memoryBrief, vaultBrief].filter(Boolean).join('\n\n'),
         trendBrief,
-        [buildClefFeedback(verdict), buildEvidenceFeedback(firstIssues)].filter(Boolean).join('\n\n'),
+        [
+          buildClefFeedback(verdict).replace(CONCRETE_GUIDE, writerGuide),
+          buildEvidenceFeedback(firstIssues.filter(i => i !== 'numbers')),
+          buildNumberFeedback(badNumbers(finalBody)),
+        ].filter(Boolean).join('\n\n'),
         format.writer,
+        writerGuide,
       );
       if (rewritten && runQualityGate(rewritten).passed && findRegressions(ceoPlan.title, rewritten).length === 0 && findCanon(ceoPlan.title, rewritten).length === 0) {
         const second = await runClefReview(reviewBrief, ceoPlan.title, rewritten, reviewCtx);
@@ -1120,7 +1138,10 @@ async function main() {
   cleanBody = cleanBody.replace(new RegExp(`^#{1,2}\\s*${titlePattern}\\s*\n+`), '').trim();
 
   // Check the exact final text, including metadata and any fallback/rewrite.
-  const evidenceIssues = editorialEvidenceIssues(ceoPlan.title, seoData.description ?? '', cleanBody);
+  if (card && !cleanBody.includes(card.paper.url)) cleanBody += `\n\n${sourceLine(card)}`;
+  const evidenceIssues = editorialEvidenceIssues(ceoPlan.title, seoData.description ?? '', cleanBody, Boolean(card));
+  const strayNumbers = badNumbers([ceoPlan.title, seoData.description ?? '', cleanBody.replace(card ? sourceLine(card) : '', '')].join('\n'));
+  if (strayNumbers.length > 0) evidenceIssues.push(`資料に無い数字 ${strayNumbers.join(',')}`);
   const requiredSource = selection?.winner.requiredSource;
   if (requiredSource && !hasEditorialCitation(cleanBody, requiredSource)) evidenceIssues.push('source');
   if (evidenceIssues.length > 0) {

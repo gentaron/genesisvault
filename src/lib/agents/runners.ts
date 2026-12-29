@@ -295,7 +295,12 @@ export interface SEOData {
  * Returns SEO data: tags, keywords, description.
  * Falls back to basic SEO data if all providers fail.
  */
-export async function runChloe(ceoPlan: CEOPlan, feedback = ''): Promise<SEOData> {
+export async function runChloe(
+  ceoPlan: CEOPlan,
+  feedback = '',
+  /** 出典のある研究の紹介か（研究した人の行為を述べる文を許す）。 */
+  thirdParty = false,
+): Promise<SEOData> {
   console.log('🔍 [VE-003] Chloe Verdant (SEO): SEO最適化中…');
 
   const prompt = `あなたは Chloe Verdant（クロエ・ヴェルダント）、SEO Agent（VE-003）です。
@@ -333,10 +338,10 @@ ${forbiddenTermsNote(forbiddenTerms())}${feedback ? `\n\n## 差し戻しの理�
       `  📡 Provider: ${result.providerUsed} (${result.attempts} attempts, ${result.latencyMs}ms)`,
     );
     // 直させるのは1度だけ。残っていれば、公開前の検査が止める
-    const problem = feedback ? '' : descriptionFeedback(result.value.description);
+    const problem = feedback ? '' : descriptionFeedback(result.value.description, thirdParty);
     if (problem) {
       console.warn('  ⚠️  説明文が、していない検証を済んだことのように書いている。書き直します');
-      return runChloe(ceoPlan, problem);
+      return runChloe(ceoPlan, problem, thirdParty);
     }
     return result.value;
   } catch (err) {
@@ -370,6 +375,7 @@ export async function runSophia(
   trendBrief = '',
   feedback = '',
   formatBrief = '',
+  guide = CONCRETE_GUIDE,
 ): Promise<string | null> {
   console.log('✍️  [VE-002] Sophia Nightingale (Writer): 本文執筆中…');
 
@@ -420,7 +426,7 @@ ${formatBrief}
     : ''
 }
 
-${CONCRETE_GUIDE}
+${guide}
 ${forbiddenTermsNote(forbiddenTerms())}
 
 ## 執筆ルール${formatBrief ? '（型が無い日の既定。型があるときは型を優先）' : ''}

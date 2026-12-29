@@ -15,10 +15,11 @@
 import { bigramSimilarity } from '../agents/continuity.js';
 import { THEME_KEYWORDS, type ThemePriority } from '../agents/shared.js';
 import type { TrendRadar } from '../agents/trends.js';
+import type { DiscoveryCard } from '../discovery/discovery.js';
 import type { FinancePulse } from '../finance/pulse.js';
 import type { EditorialOrigin, EditorialPitch } from './editorial.js';
 
-export type CandidateSource = 'finance' | 'tech' | 'balance' | EditorialOrigin;
+export type CandidateSource = 'discovery' | 'finance' | 'tech' | 'balance' | EditorialOrigin;
 
 export interface TopicCandidate {
   id: string;
@@ -29,6 +30,8 @@ export interface TopicCandidate {
   /** なぜ今日この候補が出てきたか（記号の事実・出典）。 */
   why: string[];
   requiredSource?: string;
+  /** 検算済みの発見カード（source: 'discovery' のとき必ずある）。 */
+  card?: DiscoveryCard;
 }
 
 export interface Rejection {
@@ -351,6 +354,19 @@ export function generateCandidates(
     .map((c, i) => ({ ...c, id: `c${String(i + 1).padStart(2, '0')}` }));
 }
 
+/** 発見カードを候補にする。日記の題材と競わせず、これだけで候補を作る（ADR-0026）。 */
+export function discoveryCandidates(cards: readonly DiscoveryCard[], limit = 12): TopicCandidate[] {
+  return cards.slice(0, limit).map((card, i) => ({
+    id: `c${String(i + 1).padStart(2, '0')}`,
+    theme: card.paper.theme,
+    source: 'discovery',
+    hook: `${card.belief.replace(/。$/, '')}。ところが、${card.finding}`,
+    why: [`使い方: ${card.use}`, `限界: ${card.limit}`, card.paper.url],
+    requiredSource: card.paper.url,
+    card,
+  }));
+}
+
 // ─── 2 + 3. Symbolic review ─────────────────────────────────────
 
 const THEME_NAMES = new Set(Object.keys(THEME_KEYWORDS));
@@ -367,6 +383,7 @@ function daysBetween(a: string, b: string): number {
 }
 
 const SOURCE_SALIENCE: Record<CandidateSource, number> = {
+  discovery: 0.9,
   finance: 0.0,
   tech: 0.55,
   balance: 0.48,
