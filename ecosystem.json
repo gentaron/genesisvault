@@ -7,7 +7,7 @@
   "status": "active",
   "role": "Mina Eureka Ernst の日記ブログ。12体のエージェント（Liminal Forge）が毎日書く",
   "stack": "Astro · Bun · Vercel",
-  "site": "https://genesisvault.vercel.app",
+  "site": "https://genesisvault.netlify.app",
   "produces": ["blog"],
   "consumes": ["kb", "formats", "market"],
   "upstream": [

@@ -1,4 +1,5 @@
 ---
+import { commerce } from '../../api/_lib/commerce';
 import '../styles/app.css';
 import '../styles/global-legacy.css';
 import '../styles/motion.css';
@@ -163,7 +164,7 @@ const jsonLdArray: Record<string, unknown>[] = [
         is:inline
         data-umami-id={umamiWebsiteId}
         data-umami-host={umamiHost}
-        data-umami-domains="genesisvault.vercel.app"
+        data-umami-domains="genesisvault.netlify.app"
         src="/js/analytics.js"
       ></script>
     )}
@@ -191,7 +192,7 @@ const jsonLdArray: Record<string, unknown>[] = [
       </nav>
     </header>
 
-    <!-- Web3 Browser Recommendation Banner -->
+    {!commerce.articlesFree && (
     <div class="gv-web3-banner" id="web3-banner">
       <div class="container-custom gv-web3-banner-inner">
         <span class="gv-web3-banner-icon">&#x1F6E1;</span>
@@ -201,6 +202,7 @@ const jsonLdArray: Record<string, unknown>[] = [
         <button class="gv-web3-banner-close" id="web3-banner-close" aria-label="閉じる">&times;</button>
       </div>
     </div>
+    )}
 
     <main id="main-content" class="container-custom" tabindex="-1" style="padding-bottom: 5rem;">
       <slot />
@@ -258,6 +260,7 @@ const jsonLdArray: Record<string, unknown>[] = [
       (function() {
         var banner = document.getElementById('web3-banner');
         var closeBtn = document.getElementById('web3-banner-close');
+        if (!banner || !closeBtn) return;
         if (localStorage.getItem('gv_web3_banner_dismissed') === '1') {
           banner.style.display = 'none';
         }

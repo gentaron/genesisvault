@@ -1,12 +1,15 @@
 ---
 import { getCollection } from 'astro:content';
+import { isFreeArticle } from '../../../api/_lib/commerce';
 import PostArt from '../../components/PostArt.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { findIllustration, transitionName } from '../../lib/art/resolve';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => data.draft !== true);
-  const sorted = posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'));
+  const sorted = posts.sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'),
+  );
   return sorted.map((post, index) => ({
     params: { slug: post.slug },
     props: { post, postIndex: index },
@@ -14,6 +17,7 @@ export async function getStaticPaths() {
 }
 
 const { post, postIndex } = Astro.props;
+const locked = !isFreeArticle(postIndex);
 const { title, date, mood, weather, tags, description, keywords, agents } = post.data;
 
 const { Content } = await post.render();
@@ -74,7 +78,7 @@ const postJsonLd: Record<string, unknown>[] = Astro.site
 ---
 
 <BaseLayout
-  noindex={postIndex >= 2}
+  noindex={locked}
   title={`${title} — Genesis Vault`}
   description={description}
   keywords={keywords}
@@ -112,7 +116,7 @@ const postJsonLd: Record<string, unknown>[] = Astro.site
 
     <PostArt slug={post.slug} title={title} tags={tags} variant="hero" />
 
-    {postIndex >= 2 ? (
+    {locked ? (
       <div id="article-body" data-pagefind-ignore data-slug={post.slug}>
         <h2 class="gv-gate-title">プレミアムコンテンツ</h2>
         <p>最新2記事は無料です。過去の記事はウォレット認証後に読めます。</p>

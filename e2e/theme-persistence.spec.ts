@@ -49,7 +49,7 @@ test.describe('Journey 6 — Dark mode / Theme persistence', () => {
 
     await page.goto('/');
     await expect(page.locator('h1.page-title')).toBeVisible();
-    await expect(page.locator('.gv-wallet-card')).toBeVisible();
+    await expect(page.locator('.gv-post-item').first()).toBeVisible();
 
     await context.close();
   });

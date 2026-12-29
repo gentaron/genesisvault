@@ -7,6 +7,7 @@ import unlock from '../api/unlock';
 beforeEach(() => vi.stubEnv('PAYWALL_SECRET', 'fixture-only'));
 afterEach(() => {
   commerce.paywallSalesOpen = false;
+  commerce.articlesFree = true;
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -33,6 +34,7 @@ it('販売中なら、これまでどおり受取先を返す', async () => {
 });
 
 it('販売停止中は、鍵つき記事の応答に値段を載せない', async () => {
+  commerce.articlesFree = false;
   const fs = await import('node:fs/promises');
   const files = ['a.md', 'b.md', 'c.md'];
   vi.spyOn(fs.default, 'readdir').mockResolvedValue(files as never);

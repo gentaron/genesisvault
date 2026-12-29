@@ -5,7 +5,7 @@
 記事の編集、検証、配信を扱う出版リポジトリです。記事、運用手順、関連設定を収録します。
 
 
-🌐 **サイト**: https://genesisvault.vercel.app
+🌐 **サイト**: https://genesisvault.netlify.app
 
 ---
 
@@ -23,7 +23,7 @@ Genesis Vault は、Mina Eureka Ernst（ミナ・エウレカ・エルンスト�
 
 **課金される口は1つもありません。** API の無料枠と、鍵の要らない公開データだけで回ります。
 
-最新2本は無料で読めます。3 USDC での新規販売は停止中で、購入済みの方は復元できます（[ADR-0024](docs/adr/0024-commerce-gate-and-testnet-x402.md)）。
+全記事を無料で読めます（[ADR-0025](docs/adr/0025-all-articles-free.md)）。3 USDC での販売は停止中です（[ADR-0024](docs/adr/0024-commerce-gate-and-testnet-x402.md)）。
 
 ---
 
@@ -734,7 +734,7 @@ is:issue is:open -label:healthcheck
 ---
 
 **著者**: Mina Eureka Ernst（ミナ・エウレカ・エルンスト）
-**サイト**: https://genesisvault.vercel.app
+**サイト**: https://genesisvault.netlify.app
 **コンセプト**: Liminal Forge AI × 静かなデジタル日記
 
 <!-- ecosystem:begin -->

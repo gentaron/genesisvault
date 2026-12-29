@@ -23,6 +23,7 @@ const cleared: Clearance = {
 function fullyCleared(): CommerceConfig {
   const operator = Object.fromEntries(OPERATOR_CHECKS.map((id) => [id, cleared]));
   return {
+    articlesFree: true,
     paywallSalesOpen: false,
     operator: operator as CommerceConfig['operator'],
     salesRegions: ['XX'],

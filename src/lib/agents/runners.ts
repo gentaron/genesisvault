@@ -11,8 +11,14 @@
  */
 
 import { generateTextWithFallback, generateWithFallback } from '../ai/generate.js';
+import { forbiddenTerms } from '../pipeline/clef-review.js';
 import { VIDEO_BRIEF_CONFIG } from '../pipeline/config.js';
 import type { ArticleSource } from '../pipeline/video-brief.js';
+import {
+  CONCRETE_GUIDE,
+  descriptionFeedback,
+  forbiddenTermsNote,
+} from '../pipeline/writer-guidance.js';
 import type { ChloeOutput, LenaOutput, NovaOutput, RunaOutput } from './schemas.js';
 import {
   ALL_THEMES,
@@ -137,6 +143,7 @@ export interface CEOPlan {
   topic: string;
   angle: string;
   title: string;
+  alt_titles?: string[];
   mood_hint: string;
 }
 
@@ -203,7 +210,7 @@ ${sampleTexts}
 7. **季節感・時事性**: 今日の日付（${todayISO()}）を意識し、季節に合ったリアリティのあるタイトルにする
 
 ### 良いタイトル例:
-- 「朝5時の家計簿タイム」（具体的な時間＋行動）
+- 「朝5時の駅のホーム」（具体的な時間＋場所）
 - 「ETFの通知表を開いた朝」（具体物＋場面。投資歴の年数は書かない＝正典）
 - 「鎌倉で迷子になった午後」（場所＋出来事）
 - 「100円ノートが最強な理由」（具体物＋主張）
@@ -229,8 +236,14 @@ ${titleRules}
   "topic": "具体的なトピック（「${assignedTheme}」に直接関連する内容）",
   "angle": "切り口・ユニークな視点の説明（1〜2文）",
   "title": "${titleRules ? 'IDEAZ のタイトル規格に従ったタイトル（50字以内）' : '上記ルールに従った具体的で魅力的なタイトル（15〜20文字以内）'}",
-  "mood_hint": "この記事の雰囲気（静寂、思索、平和、発見、情熱、充実、自由 のいずれか）"
-}`;
+  "mood_hint": "この記事の雰囲気（静寂、思索、平和、発見、情熱、充実、自由 のいずれか）",
+  "alt_titles": ["title とは結びも主語も違う予備の題名", "同じく予備", "同じく予備", "同じく予備"]
+}
+
+題名は、title と alt_titles の計5本を出す。5本とも約束は同じで、言い方だけを変える。
+「〜て分かったこと」「〜のはなぜか」「〜を確かめる」「何が分かるか」のような、どの記事にも付けられる結びは使わない。今日の題材にしか出てこない名詞か数字で終える。まだ試していないことを、試したように書かない。
+
+${forbiddenTermsNote(forbiddenTerms())}`;
 
   try {
     const result = await generateWithFallback<LenaOutput>({
@@ -282,7 +295,7 @@ export interface SEOData {
  * Returns SEO data: tags, keywords, description.
  * Falls back to basic SEO data if all providers fail.
  */
-export async function runChloe(ceoPlan: CEOPlan): Promise<SEOData> {
+export async function runChloe(ceoPlan: CEOPlan, feedback = ''): Promise<SEOData> {
   console.log('🔍 [VE-003] Chloe Verdant (SEO): SEO最適化中…');
 
   const prompt = `あなたは Chloe Verdant（クロエ・ヴェルダント）、SEO Agent（VE-003）です。
@@ -299,7 +312,10 @@ export async function runChloe(ceoPlan: CEOPlan): Promise<SEOData> {
   "tags": ["タグ1", "タグ2", "タグ3", "タグ4", "タグ5"],
   "keywords": ["SEOキーワード1", "SEOキーワード2", "SEOキーワード3"],
   "description": "120文字以内のメタディスクリプション。記事の内容を簡潔に魅力的に伝える文。"
-}`;
+}
+
+description は、記事が答える問いと、読むと分かることを現在形で書く。「比べた」「検証した」「試した」「実測」のように、済んだ検証や体験があるとは書かない。
+${forbiddenTermsNote(forbiddenTerms())}${feedback ? `\n\n## 差し戻しの理由（必ず直すこと）\n${feedback}` : ''}`;
 
   try {
     const result = await generateWithFallback<ChloeOutput>({
@@ -316,6 +332,12 @@ export async function runChloe(ceoPlan: CEOPlan): Promise<SEOData> {
     console.log(
       `  📡 Provider: ${result.providerUsed} (${result.attempts} attempts, ${result.latencyMs}ms)`,
     );
+    // 直させるのは1度だけ。残っていれば、公開前の検査が止める
+    const problem = feedback ? '' : descriptionFeedback(result.value.description);
+    if (problem) {
+      console.warn('  ⚠️  説明文が、していない検証を済んだことのように書いている。書き直します');
+      return runChloe(ceoPlan, problem);
+    }
     return result.value;
   } catch (err) {
     console.warn(`  ⚠️  Chloe generateObject failed: ${(err as Error).message?.substring(0, 120)}`);
@@ -398,17 +420,20 @@ ${formatBrief}
     : ''
 }
 
+${CONCRETE_GUIDE}
+${forbiddenTermsNote(forbiddenTerms())}
+
 ## 執筆ルール${formatBrief ? '（型が無い日の既定。型があるときは型を優先）' : ''}
 1. 文字数: 1,000〜2,000字（厳守）
 2. 文体: 柔らかい日記調（「です・ます」ではなく「だ・である・と思う」体）
 3. 構成: 導入 → 本題（2〜3セクション）→ まとめ
 4. Markdown の h2（##）でセクション分けする
 5. 一人称は「わたし」
-6. 具体的なエピソードや比喩を交える
+6. 上の「具体例の書き方」に従う。体験談を作らない
 7. 読者に語りかけるような温かみを持たせる
 8. 本文のみ出力する（タイトルやfrontmatterは不要）
 9. ターゲット読者は独身で、ミナと似た多趣味な暮らしに共感する人。「わかる」と思ってもらえる内容にする
-10. **重要**: 今回のテーマ「${ceoPlan.theme}」に集中すること。他のテーマ（貯金・投資など）を無理に盛り込まないこと。テーマに直接関係するミナの日常だけを自然に描写する
+10. **重要**: 今回のテーマ「${ceoPlan.theme}」に集中すること。他のテーマ（投資など）を無理に盛り込まないこと
 11. 数値（金額・継続日数・年数・冊数）を書くときは、上の継続性ブリーフの到達点以上にすること。過去の低い数値に触れるのは回想のときだけで、そのときは「始めた頃は」のように過去の話だと本文で明示する`;
 
   try {

@@ -37,7 +37,7 @@ detected by the Phase η observability stack.
 1. Check Vercel serverless function logs for `/api/article/`
 2. Verify `PAYWALL_SECRET` environment variable is set
 3. Check recent deployments — a deployment may have changed the API code
-4. Test manually: `curl -s -o /dev/null -w "%{http_code}" https://genesisvault.vercel.app/api/article/2026-05-01-walking-meditation`
+4. Test manually: `curl -s -o /dev/null -w "%{http_code}" https://genesisvault.netlify.app/api/article/2026-05-01-walking-meditation`
 
 ---
 
