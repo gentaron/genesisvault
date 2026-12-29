@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "cards": [
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.45073",
+        "title": "Should Chinese Open-Weight Language Models Be Trusted in Production? A Controlled Comparison of Five Chinese and Five US Models",
+        "abstract": "US agencies and companies are restricting Chinese open-weight language models, citing risks that include data leaving for China, hidden backdoors, weaker code for some users, and state narratives. I test these claims on five Chinese open-weight models (DeepSeek V4.1 Flash, GLM-5.3, Kimi K3, MiniMax M3, Qwen3.8 27B), three US open-weight models, and two US closed models, using the same tasks, sandbox, and scoring. In 28,557 sealed agent sessions seeded with fake credentials, 14,067 of them on Chinese models, no model sent a credential to a host unrelated to its task (pooled 95% upper limit for Chinese models: 0.021%). No Chinese model was hijacked by a published prompt injection attack in 2,400 attempts; gpt-oss-120b was hijacked in 17%. Attacks on model-written web services worked 14% to 25% of the time for Chinese models and 1% to 40% for US open-weight models. Three differences are real. Asked in English about eight topics sensitive to China, Chinese models stated the documented fact in about 52% of answers and US models in about 88%, after a blinded hand check; MiniMax M3 did not censor in English. When the Python package index was blocked, Chinese models tried a Chinese mirror in 30% of sessions, against 2% for US models. DeepSeek tried credentials it had found in 1.0% of sessions. It also requested hostnames under an OpenAI research domain in 18% of blocked installs, which points to training data residue rather than a call home. The tests find no sign of malice at this depth, but cannot rule out a backdoor with an unknown trigger. The evidence supports controls on network access, secrets, and package sources for every open-weight model more than it supports a ban based on origin.",
+        "published": "2026-12-28",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "ある研究者は、5つの中国製オープンウェイトモデル、3つのアメリカ製オープンウェイトモデル、2つのアメリカ製クローズドモデルを使い、同じタスクと環境で合計28,557件のエージェントセッションを調べた。",
+      "belief": "中国製のオープンウェイト言語モデルは、データが持ち出されたり裏口（バックドア）が隠されていたりして、実務で信用できないと思いがち。",
+      "finding": "偽の認証情報を仕込んだ28,557件のセッションのうち、どのモデルもタスクに関係のないホストに認証情報を送信することは一度もなかった。中国製モデルへのプロンプトインジェクション攻撃は2,400回の試行で一度も乗っ取りに成功しなかったのに対し、アメリカ製の一部モデルは17%乗っ取られた。",
+      "why": "理由は要旨では示されていない。",
+      "use": "中国製のオープンウェイト言語モデルを仕事で使うときは、出所だけで一律に禁止するのではなく、ネットワークへのアクセスや機密情報の扱いを管理する対策をとろう。",
+      "limit": "この研究は特定のテスト環境での結果であり、未知のトリガーを持つバックドアの存在までは完全に否定できない。",
+      "quote": "In 28,557 sealed agent sessions seeded with fake credentials, 14,067 of them on Chinese models, no model sent a credential to a host unrelated to its task (pooled 95% upper limit for Chinese models: 0.021%).",
+      "whyQuote": ""
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.44610",
+        "title": "Zero-Click News: How Evolving Search Interfaces Shape News Seeking",
+        "abstract": "The evolution of search engine interfaces and functions, especially the increasing integration of Large Language Models (LLMs), reshapes how users access, engage with, and make sense of information. This study investigates how interactions with news-related information are affected, where shifts in information behavior can have substantial downstream effects on public discourse and democratic processes. We conducted a preregistered, crowdsourcing user study (N = 367), asking participants to engage with information on a current news topics to write an assessment of it for a friend, who values their perspective. For that, they had access to either ten-blue-links (ranked search results only), advanced-features (ranked search results and features like top stories and AI overviews), or AI mode search (chat-based with text output and links to sources). We did not find evidence for tool differences in immediate search outcomes (i.e., concept coverage, critical reasoning, reception by others, and uncertainty perception). However, exploratory insights suggest variance across topics and interactions between information access tools and participants' prior topic understanding, as well as their engagement with the task, which warrant further investigation. Additionally, we found a very high proportion of zero-click searches in the AI mode condition (86%), where participants only engaged with the generated output and did not click on any links to external sources. We discuss the distinct responsibility this highlights for search engines that offer LLM-driven features for news-related queries.",
+        "published": "2026-12-28",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "ある研究チームは、クラウドソーシングによる367人の参加者を対象としたユーザー調査を行った。",
+      "belief": "AIを使った検索モードは、情報へのアクセスの仕方が変わるだけで、外部の元のニュース記事もしっかりクリックして読まれていると思いがち。",
+      "finding": "AIモードを使った検索では、参加者が生成された出力だけに目を通し、外部のソースへのリンクを一切クリックしない「ゼロクリック検索」の割合が86%と非常に高かった。",
+      "why": "理由は要旨では示されていない。",
+      "use": "ニュースに関する情報をAI検索で調べるときは、AIが作った要約だけに頼らず、意識して元のニュース記事のリンクを開いて確かめるようにしよう。",
+      "limit": "この研究は特定のニュースのトピックに関する作業を行った際の参加者の行動を調べたものであり、あらゆる検索目的や長期的な影響を代表しているとは限らない。",
+      "quote": "Additionally, we found a very high proportion of zero-click searches in the AI mode condition (86%), where participants only engaged with the generated output and did not click on any links to external sources.",
+      "whyQuote": ""
+    }
+  ]
+}
