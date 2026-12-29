@@ -29,7 +29,7 @@ test.describe('Journey 4 — Paywall bypass fails (402)', () => {
     // If it's 402, paywall is working correctly
     if (response.status() === 402) {
       const body = await response.text();
-      expect(body).toContain('Payment required');
+      expect(body).toContain('Sales are paused');
     }
   });
 
