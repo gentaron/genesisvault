@@ -22,6 +22,7 @@ import articleHandler from '../api/article/[slug].ts';
 import unlockHandler from '../api/unlock.ts';
 import unlockLegacyHandler from '../api/unlock-legacy.ts';
 import viewsHandler from '../api/views.ts';
+import x402Handler from '../api/x402/[product].ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -166,6 +167,10 @@ const server = http.createServer(async (req, res) => {
       return res.end('Not found');
     }
     return adaptVercel(articleHandler, { slug })(req, res, url);
+  }
+  if (pathname.startsWith('/api/x402/')) {
+    const product = decodeURIComponent(pathname.slice('/api/x402/'.length));
+    return adaptVercel(x402Handler, { product })(req, res, url);
   }
   if (pathname.startsWith('/api/')) {
     res.statusCode = 404;

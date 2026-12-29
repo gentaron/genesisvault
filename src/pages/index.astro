@@ -1,4 +1,5 @@
 ---
+import { commerce } from '../../api/_lib/commerce';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
 import { getCollection } from 'astro:content';
@@ -34,7 +35,9 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
       </div>
       <div>
         <p class="gv-wallet-card-title">Ethereum Wallet</p>
-        <p class="gv-wallet-card-sub">3 USDC で全記事をアンロック</p>
+        <p class="gv-wallet-card-sub">
+          {commerce.paywallSalesOpen ? '3 USDC で全記事をアンロック' : '新規の販売は停止中です。購入済みの方は復元できます'}
+        </p>
       </div>
     </div>
     <div id="wallet-area">
@@ -68,7 +71,7 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
         残り <strong id="locked-count">0</strong>件 の記事がロックされています
       </p>
       <p class="gv-locked-subtext">
-        3 USDC で全コンテンツをアンロック
+        {commerce.paywallSalesOpen ? '3 USDC で全コンテンツをアンロック' : '新規の販売は停止中です'}
       </p>
     </div>
   </div>

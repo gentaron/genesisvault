@@ -325,7 +325,7 @@ export const ClefReviewConfigSchema = z.object({
   enforceVeto: z.boolean(),
   /**
    * 不合格のとき、落ちた項目だけを指摘して何回まで書き直させるか。1回で諦めると
-   * 「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17、LM-027）。
+   * 「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17、LM-028）。
    * 書き直しも審査と決定論ゲートを全部通す。合格の基準は変えない。
    */
   maxRewrites: z.number().int().min(1).max(3),
@@ -388,7 +388,7 @@ export const TitleGuardConfigSchema = z.object({
   maxRetries: z.number().int().min(1).max(5),
   /**
    * maxRetries 回で直らなかったとき、出た案を区切りで切り詰めて救う（salvageTitle）。
-   * 救った見出しも検査は全部通す。これより短い断片は見出しにしない（LM-027）。
+   * 救った見出しも検査は全部通す。これより短い断片は見出しにしない（LM-028）。
    */
   salvageMinChars: z.number().int().min(6).max(40),
   enforceFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

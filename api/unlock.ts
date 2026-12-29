@@ -1,7 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyMessage } from 'viem';
-import { buildUnlockCookie, hmacVerify, isAllowedWallet, RECEIVER, verifyUsdcPayment } from './_lib/paywall';
+import { commerce } from './_lib/commerce';
+import {
+  buildUnlockCookie,
+  hmacVerify,
+  isAllowedWallet,
+  RECEIVER,
+  verifyUsdcPayment,
+} from './_lib/paywall';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -39,7 +46,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       'Set-Cookie',
       `__Host-gv_nonce=${nonce}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=300`,
     );
-    return res.status(200).json({ message, receiver: RECEIVER });
+    // 販売停止中は受取先を返さない。画面は送金の前に受取先を照合するので、
+    // 古い画面を開いたままの人の送金もここで止まる。購入の復元には影響しない。
+    return res
+      .status(200)
+      .json(commerce.paywallSalesOpen ? { message, receiver: RECEIVER } : { message });
   }
   try {
     if (

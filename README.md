@@ -23,7 +23,7 @@ Genesis Vault は、Mina Eureka Ernst（ミナ・エウレカ・エルンスト�
 
 **課金される口は1つもありません。** API の無料枠と、鍵の要らない公開データだけで回ります。
 
-記事は **Ethereum ウォレット接続（3 USDC）** で全文を読めます。
+最新2本は無料で読めます。3 USDC での新規販売は停止中で、購入済みの方は復元できます（[ADR-0024](docs/adr/0024-commerce-gate-and-testnet-x402.md)）。
 
 ---
 

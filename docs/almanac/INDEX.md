@@ -5,7 +5,7 @@
 このリポジトリで「なぜそうなっているか」を探すときの入口。
 設計判断は ADR、壊れたときの手順は Runbook にある。
 
-## ADR — 設計判断の記録（23件）
+## ADR — 設計判断の記録（24件）
 
 不可逆な決定と、その理由。新しい ADR は次の番号を使うこと（番号の重複は `bun run verify` で失敗する）。
 
@@ -34,8 +34,9 @@
 | 0021 | [ADR-0021: 挿絵（決定論 SVG + FLUX.1 schnell）と Magic Move（View Transitions）](../adr/0021-cover-art-and-magic-move.md) | — | — |
 | 0022 | [ADR-0022: サイト内アクセスカウンタ — KV への INCR をブラウザから叩く](../adr/0022-access-counter.md) | Accepted | 2026-08-18 |
 | 0023 | [ADR-0023: 判断AI v2 — 記号審査 + 陪審（PoLL）+ 双対質問](../adr/0023-judge-ai-v2-jury.md) | Accepted | 2026-11-23 |
+| 0024 | [ADR-0024: 本番の暗号資産販売を閉じ、x402 はテストネット専用で作る](../adr/0024-commerce-gate-and-testnet-x402.md) | Accepted | 2026-12-29 |
 
-## Runbook — 手順書（9件）
+## Runbook — 手順書（10件）
 
 壊れたとき・運用するときに読むもの。
 
@@ -50,6 +51,7 @@
 | [Testing Runbook](../runbooks/testing.md) | — |
 | [Runbook: 記事 → Linear → 動画](../runbooks/video-brief.md) | — |
 | [Wallet Runbook — Phase epsilon](../runbooks/wallet.md) | — |
+| [x402 Runbook（テストネット専用）](../runbooks/x402.md) | — |
 
 ## その他の記憶
 

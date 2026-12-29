@@ -829,7 +829,7 @@ async function main() {
       titleRetries++;
     } while (titleFeedback && titleRetries < TITLE_GUARD_CONFIG.maxRetries);
     if (titleFeedback) {
-      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-027）。
+      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-028）。
       // 書かずに終わる日を作らないため。救った見出しも同じ checkTitle を全部通している。
       const salvaged = salvageTitle(triedTitles, t => !checkTitle(t, { quiet: true }));
       if (!salvaged) {
@@ -1009,7 +1009,7 @@ async function main() {
       console.log(`   ${c.passed ? '✅' : '❌'} ${c.source === 'symbolic' ? '[記号] ' : ''}${c.label}: ${c.source === 'symbolic' ? (c.evidence ?? 'OK') : c.value == null ? '—' : `${Math.round(c.value * 100)}%`}`);
     }
     // 1回で諦めると「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17）。
-    // maxRewrites 回まで直させる。合格の基準と veto は変えない（LM-027）。
+    // maxRewrites 回まで直させる。合格の基準と veto は変えない（LM-028）。
     for (let rewrite = 1; !verdict.passed && rewrite <= CLEF_REVIEW_CONFIG.maxRewrites; rewrite++) {
       console.warn(`   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します（${rewrite}/${CLEF_REVIEW_CONFIG.maxRewrites}）`);
       const rewritten = await runSophia(
