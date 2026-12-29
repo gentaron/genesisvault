@@ -6,6 +6,7 @@ import {
   celintPaperIds,
   checkFacts,
   type DiscoveryCard,
+  hasJargon,
   makeCards,
   mergePool,
   type Paper,
@@ -46,6 +47,8 @@ const card: DiscoveryCard = {
   limit: '社会科学と行動科学の研究だけが対象。',
   quote:
     'At the 5% level, 92% of published results were significant, against 68% of Neutral and 96% of Pro analyses.',
+  whyQuote:
+    'Published scientific findings often reflect one of many defensible ways to analyse the same data.',
 };
 
 const entry = (id: string, abstract = paper.abstract, category = 'econ.GN') =>
@@ -113,9 +116,9 @@ describe('検算', () => {
     expect(cardProblems({ ...card, finding: '「有意」は92%から41%に下がった。' })[0]).toContain(
       '41',
     );
-    expect(cardProblems({ ...card, finding: '「有意」は大きく減った。' })).toEqual([
-      '発見に数字が無い',
-    ]);
+    expect(
+      cardProblems({ ...card, who: 'AI が分析した。', finding: '「有意」は大きく減った。' }),
+    ).toEqual(['発見に数字が無い']);
   });
 
   it('丸め・差・残り・割は許し、資料に無い数字だけを返す', () => {
@@ -147,6 +150,26 @@ describe('検算', () => {
     generateObject.mockRejectedValue(new Error('down'));
     expect(await makeCards([paper], notes)).toEqual([]);
     expect(buildCardPrompt([paper])).toContain(paper.abstract);
+  });
+
+  it('根拠の文が要旨に無い「理由」は、理由として渡さない', async () => {
+    const { paper: _, ...body } = card;
+    generateObject.mockResolvedValue({
+      value: {
+        cards: [
+          { ...body, id: 'P1', whyQuote: 'Because the brain takes shortcuts when answers appear.' },
+        ],
+      },
+    });
+    const [made] = await makeCards([paper], []);
+    expect(made.why).toContain('示されていない');
+  });
+
+  it('統計の記号を見つけ、普通の英字や数字は通す', () => {
+    for (const t of ['効果は小さい（g = 0.08）', '0.75標準偏差の差', 'p<0.05', '95%信頼区間'])
+      expect(hasJargon(t)).toBe(true);
+    for (const t of ['AIなら86%', '39件の研究、839人', 'GPT-5 は 3 回'])
+      expect(hasJargon(t)).toBe(false);
   });
 
   it('在庫から、記事にしたもの・古いもの・重複を落とす', () => {
@@ -237,9 +260,11 @@ describe('選定と執筆への受け渡し', () => {
     const theirs = '研究チームは166本を分析し、結果を比較した。';
     expect(editorialEvidenceIssues('', '', theirs, true)).toEqual([]);
     expect(editorialEvidenceIssues('', '', theirs)).toEqual(['body']);
-    expect(editorialEvidenceIssues('', '', 'わたしは研究を自分で検証した。', true)).toEqual([
-      'body',
-    ]);
+    for (const mine of ['わたしは研究を自分で検証した。', '手元で試した。', '私が比べてみた。']) {
+      expect(editorialEvidenceIssues('', '', mine, true)).toEqual(['body']);
+    }
+    const general = '367人を3つに分けて比較した。わたしたちが前に調べたことも同じだ。';
+    expect(editorialEvidenceIssues('', '', general, true)).toEqual([]);
   });
 
   it('出典の行に、査読前かもしれないことを書く', () => {

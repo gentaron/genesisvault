@@ -71,7 +71,7 @@ import {
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
 import { discoveryCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
 import {
-  buildFactFeedback, buildNumberFeedback, buildRevisionBase, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
+  buildFactFeedback, buildNumberFeedback, buildRevisionBase, hasJargon, JARGON_FEEDBACK, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
   mergePool, promisesMissingReason, savePool, shortlist, sourceLine, unsupportedNumbers,
 } from '../src/lib/discovery/discovery.ts';
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
@@ -827,6 +827,7 @@ async function main() {
       }
       const numbers = badNumbers(title);
       if (numbers.length > 0) return `「${title}」: ${buildNumberFeedback(numbers)}`;
+      if (card && hasJargon(title)) return `「${title}」: ${JARGON_FEEDBACK}`;
       if (card && promisesMissingReason(title, card)) return `「${title}」: 資料に理由が書かれていないのに、理由を約束している。分かった結果のほうを題名にすること。`;
       const canonHits = findCanon(title, '');
       return canonHits.length > 0 ? buildCanonFeedback(canonHits) : '';
@@ -1017,6 +1018,7 @@ async function main() {
     const bodyIssues = body => [
       ...editorialEvidenceIssues('', '', body, Boolean(card)),
       ...(badNumbers(body).length ? ['numbers'] : []),
+      ...(card && hasJargon(body) ? ['jargon'] : []),
     ];
     let firstIssues = bodyIssues(finalBody);
     // 要旨との突き合わせ。できなかった日は通さない（null）
@@ -1038,6 +1040,7 @@ async function main() {
           buildEvidenceFeedback(firstIssues.filter(i => i === 'body')),
           buildFactFeedback(facts ?? []),
           buildNumberFeedback(badNumbers(finalBody)),
+          firstIssues.includes('jargon') ? JARGON_FEEDBACK : '',
           card ? buildRevisionBase(finalBody) : '',
         ].filter(Boolean).join('\n\n'),
         format.writer,
@@ -1168,6 +1171,7 @@ async function main() {
   if (card && !cleanBody.includes(card.paper.url)) cleanBody += `\n\n${sourceLine(card)}`;
   const evidenceIssues = editorialEvidenceIssues(ceoPlan.title, seoData.description ?? '', cleanBody, Boolean(card));
   const strayNumbers = badNumbers([ceoPlan.title, seoData.description ?? '', cleanBody.replace(card ? sourceLine(card) : '', '')].join('\n'));
+  if (card && hasJargon(`${ceoPlan.title}\n${seoData.description ?? ''}\n${cleanBody.replace(sourceLine(card), '')}`)) evidenceIssues.push('統計の記号');
   if (strayNumbers.length > 0) evidenceIssues.push(`資料に無い数字 ${strayNumbers.join(',')}`);
   const requiredSource = selection?.winner.requiredSource;
   if (requiredSource && !hasEditorialCitation(cleanBody, requiredSource)) evidenceIssues.push('source');
