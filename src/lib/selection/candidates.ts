@@ -483,8 +483,9 @@ export function reviewCandidates(
     const rule = FINANCE_RULES.find((r) => c.source === 'finance' && r.hook === c.hook);
     const salience = rule ? Math.min(rule.weight, 0.55) : SOURCE_SALIENCE[c.source];
     const features = {
-      deficit: round3(deficitOf(c.theme)),
-      salience: round3(salience),
+      // 発見カードは良い順に並んでいる。テーマの偏りは冷却期間が見るので、不足度では入れ替えない
+      deficit: c.card ? 0.5 : round3(deficitOf(c.theme)),
+      salience: round3(c.card ? Math.max(0, 1 - 0.15 * candidates.indexOf(c)) : salience),
       novelty: round3(1 - Math.max(maxSim, sem?.similarity ?? 0)),
     };
     accepted.push({

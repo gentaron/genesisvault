@@ -71,7 +71,7 @@ import {
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
 import { discoveryCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
 import {
-  buildFactFeedback, buildNumberFeedback, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
+  buildFactFeedback, buildNumberFeedback, buildRevisionBase, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
   mergePool, promisesMissingReason, savePool, shortlist, sourceLine, unsupportedNumbers,
 } from '../src/lib/discovery/discovery.ts';
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
@@ -1038,6 +1038,7 @@ async function main() {
           buildEvidenceFeedback(firstIssues.filter(i => i === 'body')),
           buildFactFeedback(facts ?? []),
           buildNumberFeedback(badNumbers(finalBody)),
+          card ? buildRevisionBase(finalBody) : '',
         ].filter(Boolean).join('\n\n'),
         format.writer,
         writerGuide,

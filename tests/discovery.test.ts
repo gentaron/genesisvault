@@ -161,7 +161,8 @@ describe('検算', () => {
 });
 
 describe('校閲', () => {
-  const body = '人間の分析者が調べ直すと、68%に下がった。';
+  const body =
+    '人間の分析者が調べ直すと、68%に下がった。ここからはわたしの読みだけど、油断だと思う。';
 
   it('記事に実在する箇所の指摘だけを数える', async () => {
     generateObject.mockResolvedValue({
@@ -169,6 +170,7 @@ describe('校閲', () => {
         issues: [
           { quote: '人間の分析者が調べ直す', problem: '調べたのは AI' },
           { quote: '記事に無い文を指摘した', problem: '捏造' },
+          { quote: 'ここからはわたしの読みだけど、', problem: '資料に無い' },
         ],
       },
     });
@@ -209,6 +211,26 @@ describe('選定と執筆への受け渡し', () => {
       winner: { ...accepted[0], neural: null, final: 1 },
     } as SelectionResult);
     expect(brief).toContain(buildDiscoveryBrief(card));
+  });
+
+  it('良い順に並んだカードの順番を、テーマの偏りで入れ替えない', () => {
+    const second = {
+      ...card,
+      paper: { ...paper, url: 'https://arxiv.org/abs/2612.22222', theme: '科学・発見' },
+      finding: '別の研究では68%だった。',
+    };
+    const { accepted } = reviewCandidates(discoveryCandidates([card, second]), {
+      priority: [
+        { theme: '社会・経済', score: 90 },
+        { theme: '科学・発見', score: 0 },
+      ],
+      recentPosts: [],
+      forbiddenTerms: [],
+      themeCooldownDays: 2,
+      maxTitleSimilarity: 0.6,
+      today: '2026-12-30',
+    });
+    expect(accepted.map((c) => c.id)).toEqual(['c01', 'c02']);
   });
 
   it('研究した人の行為は書けるが、自分がやったとは書けない', () => {
