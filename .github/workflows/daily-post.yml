@@ -101,4 +101,4 @@ jobs:
         if: always()
         run: |
           echo "=====POST"; cat src/content/posts/2026-12-{29,30,31}-*.md || true
-          echo "=====POOL"; cat data/discovery-pool.json || true
+          echo "=====STATE"; echo "=====POOL"; cat data/discovery-pool.json || true
