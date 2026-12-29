@@ -291,7 +291,9 @@ VE-009 が返すのは中身の5フィールドだけで、Markdown は1文字�
 HMAC 署名 Cookie の検証がすべて（Phase δ / ADR-0004）。
 クライアント側の表示制御は UX であって、セキュリティ境界ではない。
 
-- **守り方**: `tests/paywall-server.test.ts`, `e2e/paywall-bypass.spec.ts`
+いまは全記事が無料（ADR-0025）。`articlesFree` を戻した日に、この前提がまた効く。
+
+- **守り方**: `tests/paywall-server.test.ts`, `tests/article-access.test.ts`
 
 ### INV-027: 確認が揃わない商品は売らない。x402 は本番のお金を動かせない
 
@@ -309,4 +311,6 @@ Pagefind は静的インデックスを公開ディレクトリに吐く。
 ゲート記事の本文に `data-pagefind-ignore` が付いていないと、
 **ペイウォールの裏側が検索インデックス経由で丸ごと漏れる**。
 
-- **守り方**: `src/layouts/BaseLayout.astro` の該当属性。E2E で本文非露出を確認
+全記事が無料の間、ゲート記事は無い（ADR-0025）。
+
+- **守り方**: `src/pages/posts/[...slug].astro` の該当属性。ゲート記事では本文そのものを HTML に出さない

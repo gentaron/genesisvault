@@ -6,8 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  * 6 critical user journeys tested on Chromium:
  *   1. Homepage renders with posts
  *   2. Public article renders full content
- *   3. Gated article shows paywall overlay
- *   4. Paywall bypass fails (402 for gated content)
+ *   3. Older articles are free to read (ADR-0025)
+ *   4. Article API returns older articles
  *   5. Unlock flow (wallet → pay → cookie → access)
  *   6. Dark mode persistence
  */

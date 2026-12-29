@@ -1,10 +1,14 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { commerce } from '../api/_lib/commerce';
 import { ALLOWED_WALLET, buildUnlockCookie } from '../api/_lib/paywall';
 import { handler } from '../netlify/functions/reader';
 
 type Reply = { statusCode: number; body: string };
 
 beforeEach(() => vi.stubEnv('PAYWALL_SECRET', 'fixture-only'));
+afterEach(() => {
+  commerce.articlesFree = true;
+});
 
 // Netlify の転送では、関数に届くのは元のパスで、転送先に書いた ?article= は届かない
 async function get(path: string, headers: Record<string, string> = {}) {
@@ -14,11 +18,19 @@ async function get(path: string, headers: Record<string, string> = {}) {
 
 const OLD_POST = '/api/article/2026-05-04-post-6dva8d';
 
-it('鍵つき記事は、元のパスのままでも記事の入口に届く', async () => {
+it('過去の記事は、誰でも本文を読める', async () => {
+  const reply = await get(OLD_POST);
+  expect(reply.statusCode).toBe(200);
+  expect(reply.body.length).toBeGreaterThan(200);
+});
+
+it('鍵を戻した日は、元のパスのままでも記事の入口で止まる', async () => {
+  commerce.articlesFree = false;
   expect((await get(OLD_POST)).statusCode).toBe(402);
 });
 
-it('オーナーは本文を読める', async () => {
+it('鍵を戻した日でも、オーナーは本文を読める', async () => {
+  commerce.articlesFree = false;
   const cookie = buildUnlockCookie(ALLOWED_WALLET).split(';')[0];
   const reply = await get(OLD_POST, { cookie });
   expect(reply.statusCode).toBe(200);

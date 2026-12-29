@@ -48,6 +48,8 @@ export interface Product {
 }
 
 export interface CommerceConfig {
+  /** 全記事を無料で公開する。false に戻すと、最新2本だけ無料の形に戻る（ADR-0025） */
+  articlesFree: boolean;
   /** 旧ペイウォール（Ethereum 本番の 3 USDC）の新規販売 */
   paywallSalesOpen: boolean;
   operator: Record<OperatorCheck, Clearance>;
@@ -68,6 +70,7 @@ function unverified(note: string): Clearance {
 }
 
 export const commerce: CommerceConfig = {
+  articlesFree: true,
   paywallSalesOpen: false,
   operator: {
     work_authorization: unverified('運営する国で、この副収入を得てよい資格があるか'),
@@ -161,4 +164,9 @@ export function evaluateProduct(
   // 別の変更として作り、審査するまでは売れない。
   blockers.push('mainnet_not_implemented');
   return { ok: false, blockers };
+}
+
+/** 鍵なしで読める記事か。index は新しい順（0 が最新）。画面と API の両方がこれで決める。 */
+export function isFreeArticle(index: number): boolean {
+  return commerce.articlesFree || index < 2;
 }

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Journey 1: Homepage renders with posts
@@ -25,21 +25,15 @@ test.describe('Journey 1 — Homepage renders with posts', () => {
     await expect(firstPost.locator('a')).toBeVisible();
   });
 
-  test('homepage has wallet connect card', async ({ page }) => {
+  test('all articles are listed for everyone, without a wallet card', async ({ page }) => {
     await page.goto('/');
 
-    // Wallet card section exists
-    await expect(page.locator('.gv-wallet-card')).toBeVisible();
-    await expect(page.locator('.gv-wallet-card-title')).toContainText('Ethereum Wallet');
-    await expect(page.locator('.gv-wallet-card-sub')).toContainText('新規の販売は停止中');
-  });
-
-  test('homepage shows locked section counter', async ({ page }) => {
-    await page.goto('/');
-
-    // Locked section should be visible (JS shows it after counting locked posts)
-    const lockedSection = page.locator('#locked-section');
-    await expect(lockedSection).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('#locked-count')).not.toBeEmpty();
+    const posts = page.locator('.gv-post-item');
+    expect(await posts.count()).toBeGreaterThan(2);
+    await expect(posts.nth(2)).toBeVisible();
+    await expect(posts.last()).toBeVisible();
+    await expect(page.locator('.gv-wallet-card')).toHaveCount(0);
+    await expect(page.locator('#locked-section')).toHaveCount(0);
+    await expect(page.locator('#web3-banner')).toHaveCount(0);
   });
 });
