@@ -6,6 +6,7 @@ import x402 from '../../api/x402/[product]';
 
 interface Event {
   httpMethod: string;
+  path?: string;
   headers: Record<string, string>;
   queryStringParameters?: Record<string, string>;
   body?: string;
@@ -36,8 +37,16 @@ export async function handler(event: Event) {
     },
     send,
   };
-  const slug = event.queryStringParameters?.article;
-  const product = event.queryStringParameters?.product;
+  // 転送で届くのは元のパス。netlify.toml の転送先に書いた ?article= は関数まで来ない（LM-027）
+  const target = event.path?.match(/^\/api\/(article|x402)\/([^/]+)\/?$/);
+  let name: string | undefined;
+  try {
+    name = target ? decodeURIComponent(target[2]) : undefined;
+  } catch {
+    return response.status(400).json({ error: 'Invalid path' });
+  }
+  const slug = target?.[1] === 'article' ? name : event.queryStringParameters?.article;
+  const product = target?.[1] === 'x402' ? name : event.queryStringParameters?.product;
   let body = {};
   try {
     body = JSON.parse(event.body || '{}');

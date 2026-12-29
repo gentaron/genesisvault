@@ -465,3 +465,13 @@ sticky / fixed を禁止する（修正前の CSS で落ちることも確認済
 **回避策**（2026-11-23、ADR-0023）: ルールで決まることは記号審査で決め、陪審（Clef + Clef-flash）の
 veto は最も厳しい票で、票の割れは不合格にした。yes/no は正逆2問で聞いて偏りを打ち消す。
 veto が落ちたら `enforceVeto` で公開しない。
+
+## LM-027: 本番だけ、記事の本文が誰にも読めなかった
+
+**症状**: `/api/article/<slug>` が、無料の記事でもオーナーでも `Method not allowed` を返す。テストは全部緑。
+
+**原因**: Netlify の関数に届くのは転送前のパスで、`netlify.toml` の転送先に書いた `?article=:slug` は届かない。
+記事の名前が空になり、すべて `/api/unlock` の処理に流れていた。画面テストは Netlify の転送を通らないので気づけなかった。
+
+**回避策**（2026-12-29）: `reader.ts` は元のパスから名前を読む。`tests/netlify-reader.test.ts` が、
+クエリ無しのイベントで確かめる。公開した後は、本番の `/api/article/<slug>` も1度開いて確かめる。
