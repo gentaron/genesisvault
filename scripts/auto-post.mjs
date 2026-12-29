@@ -73,6 +73,7 @@ import { generateCandidates, reviewCandidates } from '../src/lib/selection/candi
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
 import { EDITORIAL_METHODS, reviewedReleases } from '../src/lib/selection/editorial.ts';
 import { editorialEvidenceIssues, hasEditorialCitation } from '../src/lib/pipeline/editorial-evidence.ts';
+import { buildEvidenceFeedback, needsRewrite, pickTitle, preferRewrite, usedTitleEndings } from '../src/lib/pipeline/writer-guidance.ts';
 import { semanticNearest } from '../src/lib/selection/semantic.ts';
 import { generateIllustration } from '../src/lib/art/illustrate.ts';
 import { findIllustration } from '../src/lib/art/resolve.ts';
@@ -800,6 +801,11 @@ async function main() {
             .filter(a => a.date < todayISO() && Date.parse(todayISO()) - Date.parse(a.date) <= TITLE_GUARD_CONFIG.windowDays * 86_400_000)
             .sort((a, b) => b.date.localeCompare(a.date))
             .map(a => `  - ${a.date}「${a.title}」`),
+          `【最近の題名の結び — どれとも違う終わり方にする】${usedTitleEndings(
+            pastArticles
+              .filter(a => a.date < todayISO() && Date.parse(todayISO()) - Date.parse(a.date) <= TITLE_GUARD_CONFIG.windowDays * 86_400_000)
+              .map(a => a.title),
+          ).map(e => `「${e}」`).join('')}`,
         ].filter(Boolean).join('\n')
       : '';
     const checkTitle = (title) => {
@@ -817,7 +823,10 @@ async function main() {
     let titleFeedback = '';
     do {
       ceoPlan = await runLena(titles, styleSamples, assignedTheme, [enhancedContinuityBrief || continuityBrief, recentTitleBrief].filter(Boolean).join('\n\n'), trendBrief, titleFeedback, format.title);
-      titleFeedback = checkTitle(ceoPlan.title);
+      const picked = pickTitle([ceoPlan.title, ...(ceoPlan.alt_titles ?? [])], checkTitle);
+      if (picked.title) ceoPlan.title = picked.title;
+      // 前の回で禁じた言い回しも残す。最後の1回分だけ返すと、別の使い回しに当たり続ける（LM-028）
+      titleFeedback = picked.title ? '' : [titleFeedback, picked.feedback].filter(Boolean).join('\n');
       titleRetries++;
     } while (titleFeedback && titleRetries < TITLE_GUARD_CONFIG.maxRetries);
     if (titleFeedback) {
@@ -987,12 +996,13 @@ async function main() {
     const reviewCtx = { canon, recent: pastArticles, today: todayISO() };
     let verdict = await runClefReview(reviewBrief, ceoPlan.title, finalBody, reviewCtx);
     clefVerdicts.push(verdict);
-    const failedCount = v => v.checks.filter(c => !c.passed).length;
     if (!verdict.available) console.log(`   ⏭️  陪審なし（${verdict.notes.join(' / ') || '判断モデルが使えません'}）— 記号審査だけで判定`);
     for (const c of verdict.checks) {
       console.log(`   ${c.passed ? '✅' : '❌'} ${c.source === 'symbolic' ? '[記号] ' : ''}${c.label}: ${c.source === 'symbolic' ? (c.evidence ?? 'OK') : c.value == null ? '—' : `${Math.round(c.value * 100)}%`}`);
     }
-    if (!verdict.passed) {
+    const bodyIssues = body => editorialEvidenceIssues('', '', body);
+    const firstIssues = bodyIssues(finalBody);
+    if (needsRewrite(verdict, firstIssues)) {
       console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
       const rewritten = await runSophia(
         ceoPlan,
@@ -1000,13 +1010,16 @@ async function main() {
         styleSamples,
         [selectionSection, continuityBrief, memoryBrief, vaultBrief].filter(Boolean).join('\n\n'),
         trendBrief,
-        buildClefFeedback(verdict),
+        [buildClefFeedback(verdict), buildEvidenceFeedback(firstIssues)].filter(Boolean).join('\n\n'),
         format.writer,
       );
       if (rewritten && runQualityGate(rewritten).passed && findRegressions(ceoPlan.title, rewritten).length === 0 && findCanon(ceoPlan.title, rewritten).length === 0) {
         const second = await runClefReview(reviewBrief, ceoPlan.title, rewritten, reviewCtx);
         clefVerdicts.push(second);
-        if (second.passed || failedCount(second) < failedCount(verdict)) {
+        if (preferRewrite(
+          { verdict, evidenceIssues: firstIssues },
+          { verdict: second, evidenceIssues: bodyIssues(rewritten) },
+        )) {
           finalBody = rewritten;
           verdict = second;
           console.log(`   ↩️  書き直し版を採用（${second.passed ? '合格' : '不合格項目が減った'}）`);
