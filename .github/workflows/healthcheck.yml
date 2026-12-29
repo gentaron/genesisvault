@@ -21,7 +21,7 @@ jobs:
 
       - name: Homepage reachable (HTTP 200)
         run: |
-          STATUS=$(curl -fsS -o /dev/null -w "%{http_code}" https://genesisvault.vercel.app/ || true)
+          STATUS=$(curl -fsS -o /dev/null -w "%{http_code}" https://genesisvault.netlify.app/ || true)
           if [ "$STATUS" != "200" ]; then
             echo "::error::Homepage returned HTTP $STATUS, expected 200"
             exit 1
@@ -31,7 +31,7 @@ jobs:
       - name: Latest article freshness check (< 36h old)
         run: |
           # Fetch the homepage and extract the latest post date
-          HOMEPAGE=$(curl -fsS https://genesisvault.vercel.app/ || true)
+          HOMEPAGE=$(curl -fsS https://genesisvault.netlify.app/ || true)
           if [ -z "$HOMEPAGE" ]; then
             echo "::warning::Could not fetch homepage for freshness check"
             exit 0  # Non-blocking — site might be up but slow
@@ -63,10 +63,23 @@ jobs:
           fi
           echo "Article freshness OK (${AGE}h < 36h threshold)"
 
+      # 記事が古くても、読む入口の検査は続ける（別の障害なので）
+      - name: Newest article is readable (HTTP 200)
+        if: ${{ !cancelled() }}
+        run: |
+          SLUG=$(curl -fsS https://genesisvault.netlify.app/ | grep -oP 'href="/posts/\K[^"]+' | head -1)
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://genesisvault.netlify.app/api/article/$SLUG")
+          if [ -z "$SLUG" ] || [ "$STATUS" != "200" ]; then
+            echo "::error::Article API returned HTTP $STATUS for '$SLUG', expected 200"
+            exit 1
+          fi
+          echo "Article API OK (HTTP 200)"
+
       - name: Gated article returns 402 unauthenticated
+        if: ${{ !cancelled() }}
         run: |
           # Find a gated article slug (any post beyond the 2 newest)
-          HOMEPAGE=$(curl -fsS https://genesisvault.vercel.app/ || true)
+          HOMEPAGE=$(curl -fsS https://genesisvault.netlify.app/ || true)
           # Get the 3rd post link (index 2 = gated, since FREE_LIMIT=2)
           GATED_SLUG=$(echo "$HOMEPAGE" | grep -oP 'href="/posts/\K[^"]+' | sed -n '3p')
 
@@ -76,7 +89,7 @@ jobs:
           fi
 
           # Check the API endpoint for the gated article
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://genesisvault.vercel.app/api/article/$GATED_SLUG")
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://genesisvault.netlify.app/api/article/$GATED_SLUG")
           if [ "$STATUS" != "402" ]; then
             echo "::error::Gated article API returned HTTP $STATUS, expected 402"
             exit 1
@@ -142,8 +155,8 @@ jobs:
               `**最新記事の経過時間**: ${age} 時間`,
               '',
               '### 確認する順番',
-              '1. **Vercel status**: https://www.vercel-status.com',
-              '2. **最新デプロイ**: Vercel dashboard',
+              '1. **Netlify status**: https://www.netlifystatus.com',
+              '2. **最新デプロイ**: Netlify dashboard',
               '3. **自動投稿**: 11:30 UTC の daily post パイプラインが走ったか',
               '4. **API キー**: AI プロバイダーのレート上限を超えていないか',
               '5. **パイプライン状態**: `.pipeline-state.json` が詰まっていないか',

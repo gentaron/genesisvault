@@ -6,7 +6,7 @@
 
 ## サポート範囲
 
-`main` ブランチの最新コミット、および本番デプロイ (https://genesisvault.vercel.app) のみ。
+`main` ブランチの最新コミット、および本番デプロイ (https://genesisvault.netlify.app) のみ。
 
 ## 脆弱性の報告
 
