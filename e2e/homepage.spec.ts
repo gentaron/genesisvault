@@ -31,7 +31,7 @@ test.describe('Journey 1 — Homepage renders with posts', () => {
     // Wallet card section exists
     await expect(page.locator('.gv-wallet-card')).toBeVisible();
     await expect(page.locator('.gv-wallet-card-title')).toContainText('Ethereum Wallet');
-    await expect(page.locator('.gv-wallet-card-sub')).toContainText('3 USDC');
+    await expect(page.locator('.gv-wallet-card-sub')).toContainText('新規の販売は停止中');
   });
 
   test('homepage shows locked section counter', async ({ page }) => {

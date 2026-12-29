@@ -14,6 +14,7 @@
  * @module scripts/wallet-ui
  */
 
+import { commerce } from '../../api/_lib/commerce';
 import {
   onAccountsChanged,
   onChainChanged,
@@ -39,6 +40,8 @@ interface ProviderRpcError extends Error {
 // ─── Constants ─────────────────────────────────────────────────
 const STORAGE_KEY = 'gv_paid_status';
 const FREE_LIMIT = 2;
+/** false の間は新しい支払いを受けず、購入済みの復元だけを出す（ADR-0024） */
+const SALES_OPEN = commerce.paywallSalesOpen;
 const OWNER_WALLET = '0xd445e5037ab9c1a6c27179bec43c3061a687b087'.toLowerCase();
 
 // ─── State ─────────────────────────────────────────────────────
@@ -110,8 +113,9 @@ function showPayError(
     errEl.style.display = '';
   }
   if (payBtn) {
-    payBtn.textContent =
-      '3 USDC \u3067\u5168\u30b3\u30f3\u30c6\u30f3\u30c4\u3092\u30a2\u30f3\u30ed\u30c3\u30af';
+    payBtn.textContent = SALES_OPEN
+      ? '3 USDC \u3067\u5168\u30b3\u30f3\u30c6\u30f3\u30c4\u3092\u30a2\u30f3\u30ed\u30c3\u30af'
+      : '購入済みの取引を復元';
     payBtn.disabled = false;
   }
 }
@@ -131,7 +135,7 @@ async function markPaid(wallet: string, txHash: string): Promise<void> {
 }
 
 async function handlePayment(addr: string): Promise<void> {
-  if (paymentInProgress || !currentProvider) return;
+  if (!SALES_OPEN || paymentInProgress || !currentProvider) return;
 
   const payBtn = document.getElementById('btn-pay') as HTMLButtonElement | null;
   const errEl = document.getElementById('pay-error');
@@ -266,7 +270,9 @@ function renderWalletPanel(addr: string): void {
             </svg>
             \u30aa\u30fc\u30ca\u30fc\u89e3\u9664
           </button>`
-          : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button><button id="restore-access" class="gv-btn-small">購入済みの取引を復元</button>`
+          : !SALES_OPEN
+            ? '<button id="btn-pay" class="gv-btn-pay">購入済みの取引を復元</button>'
+            : `<button id="btn-pay" class="gv-btn-pay">3 USDC でアンロック</button><button id="restore-access" class="gv-btn-small">購入済みの取引を復元</button>`
       }
       <p id="pay-error" class="gv-error" style="display:none;"></p>
     </div>
@@ -281,13 +287,14 @@ function renderWalletPanel(addr: string): void {
     renderConnectButton();
   });
 
-  document.getElementById('restore-access')?.addEventListener('click', () => {
+  const restorePurchase = () => {
     const hash = prompt('購入時のEthereum取引ハッシュを入力してください。再送金は不要です。');
     if (isValidTxHash(hash)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ wallet: addr, txHash: hash }));
       void markPaid(addr, hash);
     }
-  });
+  };
+  document.getElementById('restore-access')?.addEventListener('click', restorePurchase);
 
   const payBtn = document.getElementById('btn-pay');
   if (payBtn) {
@@ -298,6 +305,8 @@ function renderWalletPanel(addr: string): void {
         const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (stored?.wallet?.toLowerCase() === addr.toLowerCase() && isValidTxHash(stored.txHash)) {
           void markPaid(addr, stored.txHash);
+        } else if (!SALES_OPEN) {
+          restorePurchase();
         } else if (confirm('Ethereumで3 USDCを送金します。別途ガス代がかかります。続けますか？')) {
           void handlePayment(addr);
         }
