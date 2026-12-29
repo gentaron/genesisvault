@@ -115,7 +115,7 @@ The :30 offset avoids collision with the 11:30 UTC daily post schedule.
 
 ### What It Checks
 
-1. **Homepage reachable**: HTTP 200 from `genesisvault.vercel.app`
+1. **Homepage reachable**: HTTP 200 from `genesisvault.netlify.app`
 2. **Article freshness**: Latest post < 36 hours old
 3. **Paywall gate**: Gated article API returns HTTP 402 unauthenticated
 

@@ -5,7 +5,7 @@
 記事の編集、検証、配信を扱う出版リポジトリです。記事、運用手順、関連設定を収録します。
 
 
-🌐 **サイト**: https://genesisvault.vercel.app
+🌐 **サイト**: https://genesisvault.netlify.app
 
 ---
 
@@ -734,7 +734,7 @@ is:issue is:open -label:healthcheck
 ---
 
 **著者**: Mina Eureka Ernst（ミナ・エウレカ・エルンスト）
-**サイト**: https://genesisvault.vercel.app
+**サイト**: https://genesisvault.netlify.app
 **コンセプト**: Liminal Forge AI × 静かなデジタル日記
 
 <!-- ecosystem:begin -->
