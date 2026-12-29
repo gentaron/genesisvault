@@ -61,14 +61,14 @@ function sectionStartingWith(md: string, prefix: string): string {
 }
 
 /** この日記のサイトで型を使うための読み替え。IDEAZ の正本には無い、ここだけの規則。 */
-export function siteAdaptation(isTech: boolean, discovery = false): string {
+export function siteAdaptation(isTech: boolean): string {
   const lines = [
     'タイトルは本文に書かない（タイトルは別に決めてある）。本文だけを返す。',
     'ハッシュタグと区切り線は書かない（タグは別の係がつける）。',
     `分量は ${FORMAT_CONFIG.minChars}〜${FORMAT_CONFIG.maxChars}字。`,
     '書き手はこの日記の著者本人。散歩・瞑想・ひとり旅・ジャーナリング・読書・投資・AI が好きな、ひとり暮らしの女性。一人称は「わたし」。',
   ];
-  if (!isTech && !discovery) {
+  if (!isTech) {
     lines.push(
       '今日の題材は AI そのものではない。軸とシグナルは次のように読み替える。',
       '「強いAI」→ 今日の題材の中にある、前は手が届かなかったやり方や考え方。',
@@ -89,6 +89,14 @@ export function buildIdeazWriterBrief(
   const win = readIdeaz('winning-patterns.md', rootDir);
   const forbidden = readIdeaz('forbidden.md', rootDir);
 
+  // 発見の記事は型が別にある（ADR-0026）。エッセイの文体と構成は渡さず、守ることだけを渡す
+  if (opts.discovery) {
+    return [
+      `【読みやすさ】\n${sectionStartingWith(voice, '読みやすさ')}`,
+      `【永久禁止と安全条件】\n${body(forbidden)}`,
+    ].join('\n\n');
+  }
+
   const parts = [
     `【軸】\n${section(canon, '軸。意識するのはこれだけ')}`,
     `【書く前に必ず埋める一文。ここが関門】\n${section(canon, '書く前に必ず埋める一文。ここが関門')}`,
@@ -103,9 +111,9 @@ export function buildIdeazWriterBrief(
     `【底に流れる思考の型（記事の中で語らない）】\n${section(voice, '底に流れる思考の型（記事の中で語らない）')}`,
     `【ちょっとだけ入れるもの】\n${section(voice, 'ちょっとだけ入れるもの')}`,
     `【永久禁止と安全条件】\n${body(forbidden)}`,
-    `【このサイトでの読み替え（上の型より優先）】\n${siteAdaptation(opts.isTech, opts.discovery)}`,
+    `【このサイトでの読み替え（上の型より優先）】\n${siteAdaptation(opts.isTech)}`,
   ];
-  if (opts.isTech && !opts.discovery) {
+  if (opts.isTech) {
     parts.push(
       `【すでに使った題材の家族。ここに当たるものは選ばない】\n${body(readIdeaz('exclusions.md', rootDir))}`,
     );

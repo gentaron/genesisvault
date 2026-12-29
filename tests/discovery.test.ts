@@ -4,11 +4,13 @@ import {
   buildDiscoveryBrief,
   cardProblems,
   celintPaperIds,
+  checkFacts,
   type DiscoveryCard,
   makeCards,
   mergePool,
   type Paper,
   parsePapers,
+  promisesMissingReason,
   shortlist,
   sourceLine,
   surpriseScore,
@@ -36,6 +38,7 @@ const paper: Paper = {
 };
 const card: DiscoveryCard = {
   paper,
+  who: 'AI エージェントが、社会科学と行動科学の166本の研究のデータを分析し直した。',
   belief: '論文に「有意な差があった」と書いてあれば、確かな事実だと思いがち。',
   finding: '166本の研究を中立に分析し直すと、「有意」は92%から68%に下がった。',
   why: '同じデータでも、正当な分析の仕方がいくつもあるから。',
@@ -145,6 +148,36 @@ describe('検算', () => {
     const next = { ...card, paper: { ...paper, url: 'https://arxiv.org/abs/2612.22222' } };
     expect(mergePool([card], [card, old, next], new Set(), '2026-12-30')).toEqual([card, next]);
     expect(mergePool([card], [next], new Set([paper.url]), '2026-12-30')).toEqual([next]);
+  });
+});
+
+describe('校閲', () => {
+  const body = '人間の分析者が調べ直すと、68%に下がった。';
+
+  it('記事に実在する箇所の指摘だけを数える', async () => {
+    generateObject.mockResolvedValue({
+      value: {
+        issues: [
+          { quote: '人間の分析者が調べ直す', problem: '調べたのは AI' },
+          { quote: '記事に無い文を指摘した', problem: '捏造' },
+        ],
+      },
+    });
+    expect(await checkFacts('題名', body, card)).toEqual([
+      { quote: '人間の分析者が調べ直す', problem: '調べたのは AI' },
+    ]);
+  });
+
+  it('突き合わせができなければ、合格ではなく null を返す', async () => {
+    generateObject.mockRejectedValue(new Error('down'));
+    expect(await checkFacts('題名', body, card)).toBeNull();
+  });
+
+  it('資料に無い「理由」を題名で約束させない', () => {
+    const noReason = { ...card, why: '理由は要旨では示されていない' };
+    expect(promisesMissingReason('68%が96%に跳ね上がる理由', noReason)).toBe(true);
+    expect(promisesMissingReason('68%が96%に跳ね上がる', noReason)).toBe(false);
+    expect(promisesMissingReason('68%が96%に跳ね上がる理由', card)).toBe(false);
   });
 });
 

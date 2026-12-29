@@ -71,8 +71,8 @@ import {
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
 import { discoveryCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
 import {
-  buildNumberFeedback, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
-  mergePool, savePool, shortlist, sourceLine, unsupportedNumbers,
+  buildFactFeedback, buildNumberFeedback, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
+  mergePool, promisesMissingReason, savePool, shortlist, sourceLine, unsupportedNumbers,
 } from '../src/lib/discovery/discovery.ts';
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
 import { editorialEvidenceIssues, hasEditorialCitation } from '../src/lib/pipeline/editorial-evidence.ts';
@@ -718,6 +718,8 @@ async function main() {
   const selectionBrief = buildSelectionBrief(selection);
   const card = selection?.winner.card ?? null;
   const writerGuide = card ? DISCOVERY_GUIDE : CONCRETE_GUIDE;
+  // 過去の文例はエッセイなので、発見の記事では見せない（文体ごと引き戻される）
+  const samples = card ? [] : styleSamples;
   /** 研究の要旨に無い数字。発見の記事でだけ見る。 */
   const badNumbers = text => (card ? unsupportedNumbers(text, `${card.paper.title} ${card.paper.abstract}`) : []);
 
@@ -752,7 +754,7 @@ async function main() {
       format = {
         writer: buildIdeazWriterBrief({ isTech, discovery: Boolean(card) }),
         title: [buildIdeazTitleRules(), card ? DISCOVERY_TITLE_RULES : ''].filter(Boolean).join('\n\n'),
-        editor: buildIdeazEditorRules(),
+        editor: card ? DISCOVERY_GUIDE : buildIdeazEditorRules(),
       };
       console.log(`  📐 IDEAZ の型を執筆陣へ渡します（${format.writer.length}字）`);
     } catch (err) {
@@ -825,13 +827,14 @@ async function main() {
       }
       const numbers = badNumbers(title);
       if (numbers.length > 0) return `「${title}」: ${buildNumberFeedback(numbers)}`;
+      if (card && promisesMissingReason(title, card)) return `「${title}」: 資料に理由が書かれていないのに、理由を約束している。分かった結果のほうを題名にすること。`;
       const canonHits = findCanon(title, '');
       return canonHits.length > 0 ? buildCanonFeedback(canonHits) : '';
     };
     let titleRetries = 0;
     let titleFeedback = '';
     do {
-      ceoPlan = await runLena(titles, styleSamples, assignedTheme, [enhancedContinuityBrief || continuityBrief, recentTitleBrief].filter(Boolean).join('\n\n'), trendBrief, titleFeedback, format.title);
+      ceoPlan = await runLena(card ? [] : titles, samples, assignedTheme, [enhancedContinuityBrief || continuityBrief, recentTitleBrief].filter(Boolean).join('\n\n'), trendBrief, titleFeedback, format.title);
       const picked = pickTitle([ceoPlan.title, ...(ceoPlan.alt_titles ?? [])], checkTitle);
       if (picked.title) ceoPlan.title = picked.title;
       // 前の回で禁じた言い回しも残す。最後の1回分だけ返すと、別の使い回しに当たり続ける（LM-028）
@@ -883,8 +886,9 @@ async function main() {
     } catch (err) {
       stage('Vault', '過去の記述の検索（RAG）', 'warn', err.message?.substring(0, 80));
     }
-    const writerBrief = [selectionSection, continuityBrief, memoryBrief, vaultBrief].filter(Boolean).join('\n\n');
-    let draft = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, '', format.writer, writerGuide);
+    // 発見の記事には、過去のエッセイの記述を渡さない（材料は要旨だけ）
+    const writerBrief = (card ? [selectionSection, continuityBrief] : [selectionSection, continuityBrief, memoryBrief, vaultBrief]).filter(Boolean).join('\n\n');
+    let draft = await runSophia(ceoPlan, seoData, samples, writerBrief, trendBrief, '', format.writer, writerGuide);
     if (!draft) throw new Error('Writer Agent returned empty');
 
     let regressions = findRegressions(ceoPlan.title, draft);
@@ -898,7 +902,7 @@ async function main() {
       const rewritten = await runSophia(
         ceoPlan,
         seoData,
-        styleSamples,
+        samples,
         writerBrief,
         trendBrief,
         feedback,
@@ -921,7 +925,7 @@ async function main() {
     if (draftCanon.length > 0) {
       console.warn(`  ⚠️  正典違反を検出（${draftCanon.map(v => `「${v.quote}」`).join(' ')}）。書き直しを指示します`);
       logAgent('SYSTEM', 'CanonGate', 'violation_detected', draftCanon.map(v => v.rule).join(', '));
-      const rewritten = await runSophia(ceoPlan, seoData, styleSamples, writerBrief, trendBrief, buildCanonFeedback(draftCanon), format.writer, writerGuide);
+      const rewritten = await runSophia(ceoPlan, seoData, samples, writerBrief, trendBrief, buildCanonFeedback(draftCanon), format.writer, writerGuide);
       if (rewritten && findCanon(ceoPlan.title, rewritten).length === 0 && findRegressions(ceoPlan.title, rewritten).length === 0) {
         console.log('  ✅ 書き直しで正典違反が解消しました');
         draft = rewritten;
@@ -1015,17 +1019,22 @@ async function main() {
       ...(badNumbers(body).length ? ['numbers'] : []),
     ];
     const firstIssues = bodyIssues(finalBody);
+    // 要旨との突き合わせ。できなかった日は通さない（null）
+    let facts = card ? await checkFacts(ceoPlan.title, finalBody, card) : [];
+    for (const f of facts ?? []) console.warn(`   ❌ 資料と食い違い: 「${f.quote}」 ${f.problem}`);
+    if (facts?.length) firstIssues.push('facts');
     if (needsRewrite(verdict, firstIssues)) {
       console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
       const rewritten = await runSophia(
         ceoPlan,
         seoData,
-        styleSamples,
-        [selectionSection, continuityBrief, memoryBrief, vaultBrief].filter(Boolean).join('\n\n'),
+        samples,
+        writerBrief,
         trendBrief,
         [
           buildClefFeedback(verdict).replace(CONCRETE_GUIDE, writerGuide),
-          buildEvidenceFeedback(firstIssues.filter(i => i !== 'numbers')),
+          buildEvidenceFeedback(firstIssues.filter(i => i === 'body')),
+          buildFactFeedback(facts ?? []),
           buildNumberFeedback(badNumbers(finalBody)),
         ].filter(Boolean).join('\n\n'),
         format.writer,
@@ -1034,10 +1043,13 @@ async function main() {
       if (rewritten && runQualityGate(rewritten).passed && findRegressions(ceoPlan.title, rewritten).length === 0 && findCanon(ceoPlan.title, rewritten).length === 0) {
         const second = await runClefReview(reviewBrief, ceoPlan.title, rewritten, reviewCtx);
         clefVerdicts.push(second);
+        const secondFacts = card ? await checkFacts(ceoPlan.title, rewritten, card) : [];
+        for (const f of secondFacts ?? []) console.warn(`   ❌ 書き直し後も食い違い: 「${f.quote}」 ${f.problem}`);
         if (preferRewrite(
           { verdict, evidenceIssues: firstIssues },
-          { verdict: second, evidenceIssues: bodyIssues(rewritten) },
+          { verdict: second, evidenceIssues: [...bodyIssues(rewritten), ...(secondFacts?.length === 0 ? [] : ['facts'])] },
         )) {
+          facts = secondFacts;
           finalBody = rewritten;
           verdict = second;
           console.log(`   ↩️  書き直し版を採用（${second.passed ? '合格' : '不合格項目が減った'}）`);
@@ -1055,6 +1067,15 @@ async function main() {
       stage('保存', '記事ファイル', 'skip', '具体例または根拠が足りないため今回は公開しない');
       await reportStages('hold');
       return;
+    }
+    if (card) {
+      stage('校閲', '要旨との突き合わせ', facts?.length === 0 ? 'ok' : 'fail',
+        facts === null ? '突き合わせができなかった' : facts.length ? facts.map(f => `「${f.quote}」${f.problem}`).join(' / ').slice(0, 300) : '食い違いなし');
+      if (facts?.length !== 0) {
+        stage('保存', '記事ファイル', 'skip', '資料と食い違うか、突き合わせができないため今回は公開しない');
+        await reportStages('hold');
+        return;
+      }
     }
     // veto（正典・題材・投資助言・実額・陪審の割れ）が落ちたままなら公開しない（enforceVeto）
     if (verdict.blocking) {
