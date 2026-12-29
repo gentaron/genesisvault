@@ -1,0 +1,11 @@
+{
+  "request": "最新の公開記事の日付とタイトルを確認する",
+  "checks": [
+    "最新記事の日付が継続性台帳と一致する",
+    "タイトルが直近30日間に重複しない"
+  ],
+  "expected_evidence": [
+    "src/content/posts の frontmatter",
+    "data/continuity-ledger.json"
+  ]
+}
