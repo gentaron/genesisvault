@@ -153,6 +153,34 @@ export const SCENE_POOL: Record<string, { id: string; scene: string }[]> = {
       scene: 'flowing translucent waves of light particles over a dark teal gradient',
     },
   ],
+  '科学・発見': [
+    {
+      id: 'prism-desk',
+      scene: 'a glass prism splitting soft light on a tidy desk, pale morning wall',
+    },
+    {
+      id: 'paper-moon-orbit',
+      scene: 'paper planets on thin wire orbits above an open notebook, muted blue background',
+    },
+    {
+      id: 'magnifier-leaf',
+      scene: 'a magnifying glass over a single leaf revealing fine veins, clean pale table',
+    },
+  ],
+  '社会・経済': [
+    {
+      id: 'paper-city',
+      scene: 'a miniature paper city with tiny windows and a gentle river, soft daylight',
+    },
+    {
+      id: 'market-crates',
+      scene: 'neatly arranged wooden market crates of fruit seen from above, morning light',
+    },
+    {
+      id: 'bridge-dawn',
+      scene: 'a long bridge connecting two quiet town banks at dawn, light mist',
+    },
+  ],
 };
 
 const STYLE =
