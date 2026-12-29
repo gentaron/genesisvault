@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs/promises';
 import path from 'path';
 import { parse } from 'yaml';
-import { commerce } from '../_lib/commerce';
+import { commerce, isFreeArticle } from '../_lib/commerce';
 import { hmacVerify } from '../_lib/paywall';
 
 const POSTS_DIR = path.join(process.cwd(), 'src/content/posts');
@@ -56,7 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const index = published.findIndex((item) => item.slug === slug);
     if (index < 0) return res.status(404).send('Not found');
     const postFile = published[index].file;
-    if (index >= 2 && !hmacVerify(req.headers.cookie).valid) {
+    if (!isFreeArticle(index) && !hmacVerify(req.headers.cookie).valid) {
       res.setHeader('Content-Type', 'text/plain');
       if (commerce.paywallSalesOpen) {
         res.setHeader('WWW-Authenticate', 'X-Payment realm="USDC" price="3" chain="ethereum"');

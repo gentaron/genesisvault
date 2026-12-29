@@ -58,8 +58,8 @@ Phase α established initial Vitest + Playwright scaffolding (ADR-0006 v1). Phas
 |------|-------|---------|
 | `homepage.spec.ts` | 3 | Homepage renders with posts |
 | `public-article.spec.ts` | 3 | Public article renders full content |
-| `gated-article.spec.ts` | 3 | Gated article shows paywall overlay |
-| `paywall-bypass.spec.ts` | 3 | Paywall bypass fails (402) |
+| `older-article.spec.ts` | 2 | Older articles are free to read (ADR-0025) |
+| `article-api.spec.ts` | 3 | Article API returns older articles |
 | `unlock-flow.spec.ts` | 6 | Unlock API validation |
 | `theme-persistence.spec.ts` | 4 | Theme / responsive / link validity |
 

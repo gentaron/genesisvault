@@ -75,26 +75,16 @@ jobs:
           fi
           echo "Article API OK (HTTP 200)"
 
-      - name: Gated article returns 402 unauthenticated
+      # 全記事が無料（ADR-0025）。いちばん古い記事まで本文が出ているかを見る
+      - name: Oldest article is readable without a login
         if: ${{ !cancelled() }}
         run: |
-          # Find a gated article slug (any post beyond the 2 newest)
-          HOMEPAGE=$(curl -fsS https://genesisvault.netlify.app/ || true)
-          # Get the 3rd post link (index 2 = gated, since FREE_LIMIT=2)
-          GATED_SLUG=$(echo "$HOMEPAGE" | grep -oP 'href="/posts/\K[^"]+' | sed -n '3p')
-
-          if [ -z "$GATED_SLUG" ]; then
-            echo "::warning::No gated article found to test (site may have < 3 posts)"
-            exit 0
-          fi
-
-          # Check the API endpoint for the gated article
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://genesisvault.netlify.app/api/article/$GATED_SLUG")
-          if [ "$STATUS" != "402" ]; then
-            echo "::error::Gated article API returned HTTP $STATUS, expected 402"
+          SLUG=$(curl -fsS https://genesisvault.netlify.app/ | grep -oP 'href="/posts/\K[^"]+' | tail -1)
+          if [ -z "$SLUG" ] || ! curl -fsSL "https://genesisvault.netlify.app/posts/$SLUG/" | grep -q 'id="post-content"'; then
+            echo "::error::Oldest article '$SLUG' does not show its body"
             exit 1
           fi
-          echo "Gated article paywall OK (HTTP 402)"
+          echo "Oldest article OK"
 
       - name: Healthcheck timestamp update
         if: success()

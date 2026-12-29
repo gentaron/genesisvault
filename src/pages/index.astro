@@ -1,14 +1,17 @@
 ---
-import { commerce } from '../../api/_lib/commerce';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
 import { getCollection } from 'astro:content';
+import { commerce } from '../../api/_lib/commerce';
+import PostCard from '../components/PostCard.astro';
+import WalletScript from '../components/WalletScript.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
 
 const allPosts = await getCollection('posts', ({ data }) => {
   return data.draft !== true;
 });
 
-const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'));
+const sortedPosts = allPosts.sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.slug.localeCompare(a.slug, 'en'),
+);
 ---
 
 <BaseLayout title="Genesis Vault with Mina Eureka Ernst">
@@ -24,7 +27,7 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
     </p>
   </div>
 
-  <!-- Wallet Connect Card -->
+  {!commerce.articlesFree && (
   <div class="gv-wallet-card">
     <div class="gv-wallet-card-header">
       <div class="gv-wallet-card-icon">
@@ -41,7 +44,6 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
       </div>
     </div>
     <div id="wallet-area">
-      <!-- Wallet UI is rendered by wallet-ui.ts (EIP-6963 discovery) -->
       <noscript>
         <p style="text-align:center;color:var(--color-gray-dark);font-size:0.85rem;">
           ウォレット接続にはJavaScriptが必要です。
@@ -49,6 +51,7 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
       </noscript>
     </div>
   </div>
+  )}
 
   <div class="grid gap-8" id="post-list" role="list">
     {sortedPosts.map((post, index) => (
@@ -58,7 +61,7 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
     ))}
   </div>
 
-  <!-- Locked overlay (hidden by default, shown by JS) -->
+  {!commerce.articlesFree && (
   <div id="locked-section" class="gv-locked-section" style="display:none;">
     <div class="gv-locked-overlay">
       <div class="gv-locked-icon">
@@ -75,6 +78,7 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
       </p>
     </div>
   </div>
+  )}
 
   {sortedPosts.length === 0 && (
     <div class="text-center py-20">
@@ -82,6 +86,6 @@ const sortedPosts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.
     </div>
   )}
 
-  <!-- Bundled wallet UI script (Phase ε: viem + EIP-6963) -->
-  <script src="../scripts/wallet-ui.ts"></script>
+  <!-- ウォレットの画面は、鍵つき記事があるときだけ読み込む -->
+  {!commerce.articlesFree && <WalletScript />}
 </BaseLayout>
