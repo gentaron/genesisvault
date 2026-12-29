@@ -86,6 +86,8 @@ export const ALL_THEMES = [
   '暗号資産',
   '自己成長',
   'AI・テクノロジー',
+  '科学・発見',
+  '社会・経済',
 ] as const;
 
 export type Theme = (typeof ALL_THEMES)[number];

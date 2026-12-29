@@ -29,6 +29,8 @@ export const THEME_SCENES: Record<string, string> = {
   暗号資産: 'abstract glowing hexagonal tiles connected by thin lines, night sky gradient',
   自己成長: 'a young sprout growing from stone steps, sunlight from above',
   'AI・テクノロジー': 'abstract network of soft glowing nodes over a pale blue gradient, minimal',
+  '科学・発見': 'a glass prism splitting soft light on a tidy desk, pale morning wall',
+  '社会・経済': 'a miniature paper city with tiny windows and a gentle river, soft daylight',
 };
 
 const STYLE =

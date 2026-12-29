@@ -20,10 +20,11 @@ import path from 'node:path';
 import { z } from 'zod';
 import { generateWithFallback } from '../ai/generate.js';
 import { askJury, type JevQuestion, mergeJury } from '../ai/jev.js';
+import { buildDiscoveryBrief } from '../discovery/discovery.js';
 import { SELECTION_CONFIG } from '../pipeline/config.js';
+import type { Rejection, ScoredCandidate } from './candidates.js';
 import { diverseShortlist } from './editorial.js';
 import { localEditorialPick } from './local-editorial-judge.js';
-import type { Rejection, ScoredCandidate } from './candidates.js';
 
 /**
  * どの係が決めたか。System One 形式のモデルでも、Jev 本体と Clef は分けて記録する
@@ -57,13 +58,13 @@ export interface SelectionResult {
 const GATE_QUESTIONS = 6;
 
 export const GATE_PROMPT =
-  'この候補には、読者が答えを知りたい具体的な問いと、観察・比較・一次資料で確かめられる筋道が両方あるか。日付や体験を捏造せずに書けるか。';
+  '読み終えた人が「なるほど、そうだったのか。読んでよかった」と感じるほど、思い込みと結果の差があるか。専門外の人の今日の判断が1つ変わるか。一次資料だけで書けるか。';
 
 export function buildState(today: string, candidates: ScoredCandidate[], context: string): string {
   const lines = [
     `日付: ${today}`,
-    '媒体: 個人の日記ブログ。読者は散歩・瞑想・ひとり旅・投資・AI に興味がある、ふつうの個人。',
-    '目的: 今日いちばん「読者が自分に置き換えられて、約束を事実で支えられる」1本を選ぶ。',
+    '媒体: 個人ブログ。読者は、働いて暮らしているふつうの大人。専門家ではない。',
+    '目的: 今日いちばん「なるほど」と膝を打ち、明日の判断に使える1本を選ぶ。珍しいだけ、専門家にだけ面白いものは選ばない。',
     '',
     context.trim(),
     '',
@@ -79,7 +80,8 @@ export function buildQuestions(candidates: ScoredCandidate[]): JevQuestion[] {
     {
       name: 'pick',
       type: 'choice',
-      prompt: '今日書く1本として、最も読者の役に立ち、事実で約束を支えられる候補はどれか。',
+      prompt:
+        '読んだ人がいちばん「なるほど、読んでよかった」と思い、自分の判断に使える候補はどれか。',
       options: candidates.map((c) => c.id),
       descriptions: Object.fromEntries(candidates.map((c) => [c.id, `[${c.theme}] ${c.hook}`])),
     },
@@ -258,6 +260,14 @@ export async function runJuno(
 export function buildSelectionBrief(result: SelectionResult | null): string {
   if (!result) return '';
   const w = result.winner;
+  if (w.card) {
+    return [
+      `今日の題材（選定済み・変更不可）: ${w.hook}`,
+      `テーマ: ${w.theme}`,
+      buildDiscoveryBrief(w.card),
+      `一次資料: ${w.card.paper.url}`,
+    ].join('\n');
+  }
   return [
     `今日の題材（選定済み・変更不可）: ${w.hook}`,
     `テーマ: ${w.theme}`,

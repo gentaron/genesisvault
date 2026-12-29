@@ -72,8 +72,8 @@ export function buildEvidenceFeedback(issues: readonly string[]): string {
 }
 
 /** 説明文（meta description）が、していない検証を済んだことのように言っていないか。 */
-export function descriptionFeedback(description: string): string {
-  return editorialEvidenceIssues('', description, '').length
+export function descriptionFeedback(description: string, thirdParty = false): string {
+  return editorialEvidenceIssues('', description, '', thirdParty).length
     ? `前回の説明文「${description}」は、していない比較や検証を済んだこととして言っている。記事が答える問いと、読むと分かることだけを現在形で書くこと。`
     : '';
 }

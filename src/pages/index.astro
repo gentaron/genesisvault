@@ -53,7 +53,7 @@ const sortedPosts = allPosts.sort(
   </div>
   )}
 
-  <div class="grid gap-8" id="post-list" role="list">
+  <div class="grid gap-8" id="post-list" role="list" style="margin-top: 3rem;">
     {sortedPosts.map((post, index) => (
       <div class="gv-post-item" data-index={index} role="listitem">
         <PostCard post={post} />

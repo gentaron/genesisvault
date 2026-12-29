@@ -80,11 +80,22 @@ export function siteAdaptation(isTech: boolean): string {
 }
 
 /** 書き手（Sophia）に渡す、IDEAZ の型一式。 */
-export function buildIdeazWriterBrief(opts: { isTech: boolean }, rootDir = ROOT): string {
+export function buildIdeazWriterBrief(
+  opts: { isTech: boolean; discovery?: boolean },
+  rootDir = ROOT,
+): string {
   const canon = readIdeaz('canon.md', rootDir);
   const voice = readIdeaz('voice.md', rootDir);
   const win = readIdeaz('winning-patterns.md', rootDir);
   const forbidden = readIdeaz('forbidden.md', rootDir);
+
+  // 発見の記事は型が別にある（ADR-0026）。エッセイの文体と構成は渡さず、守ることだけを渡す
+  if (opts.discovery) {
+    return [
+      `【読みやすさ】\n${sectionStartingWith(voice, '読みやすさ')}`,
+      `【永久禁止と安全条件】\n${body(forbidden)}`,
+    ].join('\n\n');
+  }
 
   const parts = [
     `【軸】\n${section(canon, '軸。意識するのはこれだけ')}`,
