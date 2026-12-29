@@ -652,8 +652,8 @@ async function main() {
       // 発見カード（ADR-0026）。公開された研究の要旨だけを材料にし、感想のエッセイは候補に入れない。
       const usedPapers = new Set(pastArticles.flatMap(a => a.text.match(/https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}/g) ?? []));
       const discoveryNotes = [];
-      const papers = await fetchPapers(discoveryNotes);
-      const fresh = await makeCards(shortlist(papers, usedPapers), discoveryNotes);
+      const papers = await fetchPapers(discoveryNotes, selectionDate);
+      const fresh = await makeCards(shortlist(papers, usedPapers, selectionDate), discoveryNotes);
       const cards = mergePool(fresh, await loadPool(ROOT_DIR), usedPapers, selectionDate);
       if (!DRY_RUN) await savePool(ROOT_DIR, cards);
       for (const note of discoveryNotes) console.log(`  🔭 ${note}`);
@@ -721,7 +721,7 @@ async function main() {
   // 過去の文例はエッセイなので、発見の記事では見せない（文体ごと引き戻される）
   const samples = card ? [] : styleSamples;
   /** 研究の要旨に無い数字。発見の記事でだけ見る。 */
-  const badNumbers = text => (card ? unsupportedNumbers(text, `${card.paper.title} ${card.paper.abstract}`) : []);
+  const badNumbers = text => (card ? unsupportedNumbers(text, `${card.paper.title} ${card.paper.abstract} ${card.paper.published.slice(0, 4)}`) : []);
 
   // ── 観測モード: 書かない日も、公開済みの今日の記事を Clef で事後審査して終える ──
   if (observeOnly) {
@@ -1018,12 +1018,14 @@ async function main() {
       ...editorialEvidenceIssues('', '', body, Boolean(card)),
       ...(badNumbers(body).length ? ['numbers'] : []),
     ];
-    const firstIssues = bodyIssues(finalBody);
+    let firstIssues = bodyIssues(finalBody);
     // 要旨との突き合わせ。できなかった日は通さない（null）
     let facts = card ? await checkFacts(ceoPlan.title, finalBody, card) : [];
     for (const f of facts ?? []) console.warn(`   ❌ 資料と食い違い: 「${f.quote}」 ${f.problem}`);
     if (facts?.length) firstIssues.push('facts');
-    if (needsRewrite(verdict, firstIssues)) {
+    // 発見の記事は、資料との食い違いを直しきるまで3回まで。ほかは今までどおり1回
+    const maxRewrites = card ? 3 : 1;
+    for (let n = 0; n < maxRewrites && needsRewrite(verdict, firstIssues); n++) {
       console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
       const rewritten = await runSophia(
         ceoPlan,
@@ -1045,11 +1047,14 @@ async function main() {
         clefVerdicts.push(second);
         const secondFacts = card ? await checkFacts(ceoPlan.title, rewritten, card) : [];
         for (const f of secondFacts ?? []) console.warn(`   ❌ 書き直し後も食い違い: 「${f.quote}」 ${f.problem}`);
-        if (preferRewrite(
+        const secondIssues = [...bodyIssues(rewritten), ...(secondFacts?.length === 0 ? [] : ['facts'])];
+        const fewerFacts = Boolean(facts && secondFacts) && secondFacts.length < facts.length && second.passed && !second.blocking;
+        if (fewerFacts || preferRewrite(
           { verdict, evidenceIssues: firstIssues },
-          { verdict: second, evidenceIssues: [...bodyIssues(rewritten), ...(secondFacts?.length === 0 ? [] : ['facts'])] },
+          { verdict: second, evidenceIssues: secondIssues },
         )) {
           facts = secondFacts;
+          firstIssues = secondIssues;
           finalBody = rewritten;
           verdict = second;
           console.log(`   ↩️  書き直し版を採用（${second.passed ? '合格' : '不合格項目が減った'}）`);

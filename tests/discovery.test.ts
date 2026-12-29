@@ -65,11 +65,20 @@ describe('要旨を集めて絞る', () => {
     expect(surpriseScore({ ...paper, title: 'Jailbreaking models' })).toBe(0);
   });
 
+  it('AI の話は1年、ほかは10年まで。暮らしとの接点が無い要旨は使わない', () => {
+    const at = (published: string, theme: string) =>
+      shortlist([{ ...paper, published, theme }], new Set(), '2026-12-30');
+    expect(at('2025-01-01', 'AI・テクノロジー')).toHaveLength(0);
+    expect(at('2018-01-01', '社会・経済')).toHaveLength(1);
+    const dry = 'However, accuracy rose by 12% on the held-out set.';
+    expect(surpriseScore({ ...paper, abstract: dry })).toBe(0);
+  });
+
   it('使った論文を除き、1つのテーマに偏らせない', () => {
     const many = ['1', '2', '3'].map((n) => ({ ...paper, url: `${paper.url}${n}` }));
     const other = { ...paper, url: 'https://arxiv.org/abs/2612.11111', theme: '科学・発見' };
     expect(
-      shortlist([...many, other], new Set([many[0].url]), 2)
+      shortlist([...many, other], new Set([many[0].url]), '2026-12-30', 2)
         .map((p) => p.theme)
         .sort(),
     ).toEqual(['社会・経済', '科学・発見'].sort());
@@ -143,7 +152,7 @@ describe('検算', () => {
   it('在庫から、記事にしたもの・古いもの・重複を落とす', () => {
     const old = {
       ...card,
-      paper: { ...paper, url: 'https://arxiv.org/abs/2501.00001', published: '2025-01-01' },
+      paper: { ...paper, url: 'https://arxiv.org/abs/1501.00001', published: '2015-01-01' },
     };
     const next = { ...card, paper: { ...paper, url: 'https://arxiv.org/abs/2612.22222' } };
     expect(mergePool([card], [card, old, next], new Set(), '2026-12-30')).toEqual([card, next]);
