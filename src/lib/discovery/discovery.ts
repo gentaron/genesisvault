@@ -437,6 +437,22 @@ export function mergePool(
 
 // ─── 執筆陣へ ───────────────────────────────────────────────────
 
+/** 過去の記事が出典に挙げた論文。同じ論文を二度使わないために見る。 */
+export function citedPapers(texts: readonly string[]): Set<string> {
+  const base = 'https://arxiv.org/abs/';
+  return new Set(
+    texts.flatMap((t) =>
+      t
+        .split(base)
+        .slice(1)
+        .flatMap((rest) => {
+          const id = rest.match(/^\d{4}\.\d{4,5}/)?.[0];
+          return id ? [base + id] : [];
+        }),
+    ),
+  );
+}
+
 export function sourceLine(card: DiscoveryCard): string {
   return `出典: [${card.paper.title.replace(/[[\]]/g, '')}](${card.paper.url})（${card.paper.published.slice(0, 4)}年に arXiv で公開されたプレプリント。査読前の場合がある）`;
 }

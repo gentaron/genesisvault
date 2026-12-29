@@ -5,6 +5,7 @@ import {
   cardProblems,
   celintPaperIds,
   checkFacts,
+  citedPapers,
   type DiscoveryCard,
   hasJargon,
   makeCards,
@@ -270,5 +271,8 @@ describe('選定と執筆への受け渡し', () => {
   it('出典の行に、査読前かもしれないことを書く', () => {
     expect(sourceLine(card)).toContain(paper.url);
     expect(sourceLine(card)).toContain('査読前');
+    expect(citedPapers([`本文。${sourceLine(card)}`, 'https://arxiv.org/abs/x'])).toEqual(
+      new Set([paper.url]),
+    );
   });
 });

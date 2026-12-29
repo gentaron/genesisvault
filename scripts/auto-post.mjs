@@ -71,7 +71,7 @@ import {
 import { readRecentTelemetry } from '../src/lib/ai/telemetry.ts';
 import { discoveryCandidates, reviewCandidates } from '../src/lib/selection/candidates.ts';
 import {
-  buildFactFeedback, buildNumberFeedback, buildRevisionBase, hasJargon, JARGON_FEEDBACK, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
+  buildFactFeedback, buildNumberFeedback, buildRevisionBase, citedPapers, hasJargon, JARGON_FEEDBACK, checkFacts, DISCOVERY_GUIDE, DISCOVERY_TITLE_RULES, fetchPapers, loadPool, makeCards,
   mergePool, promisesMissingReason, savePool, shortlist, sourceLine, unsupportedNumbers,
 } from '../src/lib/discovery/discovery.ts';
 import { runJuno, buildSelectionBrief, appendSelectionLog, readRecentSelections } from '../src/lib/selection/select.ts';
@@ -650,7 +650,7 @@ async function main() {
         .map(h => [h.date, h.theme]));
       const priorHooks = history.map(h => h.hook);
       // 発見カード（ADR-0026）。公開された研究の要旨だけを材料にし、感想のエッセイは候補に入れない。
-      const usedPapers = new Set(pastArticles.flatMap(a => a.text.match(/https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}/g) ?? []));
+      const usedPapers = citedPapers(pastArticles.map(a => a.text));
       const discoveryNotes = [];
       const papers = await fetchPapers(discoveryNotes, selectionDate);
       const fresh = await makeCards(shortlist(papers, usedPapers, selectionDate), discoveryNotes);
