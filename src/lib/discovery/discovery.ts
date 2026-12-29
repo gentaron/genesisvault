@@ -120,7 +120,11 @@ export async function celintPaperIds(env = process.env): Promise<string[]> {
   }
 }
 
-export async function fetchPapers(notes: string[], gapMs = ARXIV_GAP_MS): Promise<Paper[]> {
+export async function fetchPapers(
+  notes: string[],
+  today = new Date().toISOString().slice(0, 10),
+  gapMs = ARXIV_GAP_MS,
+): Promise<Paper[]> {
   const found = new Map<string, Paper>();
   const take = async (query: string, label: string, theme?: string) => {
     const body = await fetchText(`${ARXIV}?${query}`, 20_000);
@@ -140,10 +144,14 @@ export async function fetchPapers(notes: string[], gapMs = ARXIV_GAP_MS): Promis
       f.theme,
     );
   }
-  // 新着だけだと、当たりの無い日がある。「意外だった」と自ら書く研究は、少し前のものも拾う
-  const anyField = FIELDS.map((f) => `cat:${f.category}`).join('+OR+');
+  // 新着だけだと、当たりの無い日がある。「意外だった」と自ら書く研究を、過去の分まで日替わりで拾う
+  // （2026-12 時点で約1,800本。200本ずつ9日で一巡する）
+  const anyField = FIELDS.filter((f) => f.category !== 'cs.CL')
+    .map((f) => `cat:${f.category}`)
+    .join('+OR+');
+  const start = (Math.floor(Date.parse(today) / 86_400_000) % 9) * 200;
   await take(
-    `search_query=(abs:surprisingly+OR+abs:counterintuitive+OR+abs:%22contrary+to%22)+AND+(${anyField})&sortBy=submittedDate&sortOrder=descending&max_results=80`,
+    `search_query=(abs:surprisingly+OR+abs:counterintuitive+OR+abs:%22contrary+to%22)+AND+(${anyField})&sortBy=submittedDate&sortOrder=descending&start=${start}&max_results=200`,
     '意外な結果',
   );
   return [...found.values()];
@@ -159,27 +167,37 @@ const CONTRAST =
 const EVERYDAY =
   /\b(?:people|participants|workers?|employees|users|students|teachers|children|households?|consumers|prices?|wages?|jobs?|cit(?:y|ies)|language|memory|attention|trust|decisions?|time|sleep|music|food|weather|published|studies)\b/gi;
 const PLUMBING =
-  /\b(?:we (?:propose|present|introduce)|framework|architecture|state-of-the-art|SOTA|benchmark suite|toolkit|pipeline|parameters)\b/gi;
+  /\b(?:we (?:propose|present|introduce)|framework|architecture|state-of-the-art|SOTA|benchmark\w*|toolkit|pipeline|parameters|fine-?tun\w*|tokens?|GPUs?|LoRA|bfloat\d*|checkpoints?|decod\w+|EEG|fMRI|manifolds?|Hamiltonian|theorem)\b/gi;
 
 export function surpriseScore(p: Paper): number {
   if (OFF_LIMITS.test(`${p.title} ${p.abstract}`)) return 0;
   const count = (re: RegExp, cap: number) => Math.min((p.abstract.match(re) ?? []).length, cap);
   const numbers = count(/\d+(?:\.\d+)?\s*(?:%|percent|times|x\b|participants|points)/g, 5);
-  // 数字か意外さの片方しか無い要旨は、「なるほど」を事実で支えられない
   const contrast = count(CONTRAST, 4);
-  if (!numbers || !contrast) return 0;
-  return Math.max(0, 2 * numbers + 2 * contrast + 2 * count(EVERYDAY, 5) - 2 * count(PLUMBING, 4));
+  const everyday = new Set((p.abstract.match(EVERYDAY) ?? []).map((w) => w.toLowerCase())).size;
+  // 数字・意外さ・暮らしとの接点。1つでも欠けると、「なるほど」を事実で支えられない
+  if (!numbers || !contrast || everyday < 2) return 0;
+  return Math.max(
+    0,
+    2 * numbers + 2 * contrast + 2 * Math.min(everyday, 5) - 3 * count(PLUMBING, 5),
+  );
 }
+
+/** 「なるほど」は鮮度で決まらない。ただし AI の話は1年で古くなる。 */
+const maxAgeDays = (theme: string) => (theme === AI ? 365 : 3650);
+const isFresh = (p: Paper, today: string) =>
+  (Date.parse(today) - Date.parse(p.published)) / 86_400_000 <= maxAgeDays(p.theme);
 
 /** 点の高い順。1つのテーマが独占しないよう、テーマごとに上から取る。 */
 export function shortlist(
   papers: readonly Paper[],
   used: ReadonlySet<string>,
+  today: string,
   limit = 12,
 ): Paper[] {
   const byTheme = new Map<string, Paper[]>();
   for (const p of [...papers]
-    .filter((x) => !used.has(x.url) && surpriseScore(x) > 0)
+    .filter((x) => !used.has(x.url) && isFresh(x, today) && surpriseScore(x) > 0)
     .sort((a, b) => surpriseScore(b) - surpriseScore(a) || a.url.localeCompare(b.url))) {
     byTheme.set(p.theme, [...(byTheme.get(p.theme) ?? []), p]);
   }
@@ -356,8 +374,6 @@ export async function makeCards(
 // ─── 在庫 ───────────────────────────────────────────────────────
 
 const POOL_FILE = 'data/discovery-pool.json';
-/** 「なるほど」は鮮度で決まらない。古すぎて覆った結果だけを避ける。 */
-const POOL_DAYS = 180;
 const POOL_MAX = 30;
 
 export async function loadPool(rootDir: string): Promise<DiscoveryCard[]> {
@@ -388,8 +404,7 @@ export function mergePool(
   const seen = new Set<string>();
   return [...fresh, ...pool]
     .filter(({ paper }) => {
-      const age = (Date.parse(today) - Date.parse(paper.published)) / 86_400_000;
-      if (used.has(paper.url) || seen.has(paper.url) || !(age <= POOL_DAYS)) return false;
+      if (used.has(paper.url) || seen.has(paper.url) || !isFresh(paper, today)) return false;
       seen.add(paper.url);
       return true;
     })
@@ -399,12 +414,13 @@ export function mergePool(
 // ─── 執筆陣へ ───────────────────────────────────────────────────
 
 export function sourceLine(card: DiscoveryCard): string {
-  return `出典: [${card.paper.title.replace(/[[\]]/g, '')}](${card.paper.url})（arXiv で公開されたプレプリント。査読前の場合がある）`;
+  return `出典: [${card.paper.title.replace(/[[\]]/g, '')}](${card.paper.url})（${card.paper.published.slice(0, 4)}年に arXiv で公開されたプレプリント。査読前の場合がある）`;
 }
 
 export function buildDiscoveryBrief(card: DiscoveryCard): string {
   return [
     '【今日の発見 — 検算済み。ここに無い数字・理由・結論を足さない】',
+    `公開された年: ${card.paper.published.slice(0, 4)}年`,
     `誰が何を調べたか: ${card.who}`,
     `みんなの思い込み: ${card.belief}`,
     `分かったこと: ${card.finding}`,
@@ -482,6 +498,7 @@ export async function checkFacts(
 - 数字が指すものの取り違え、因果や強さの言い過ぎ、資料に無い結果
 - 題名の約束が、資料で支えられていないもの
 挙げないもの:
+- 要約や言い換えとして自然なもの。読んだ人が事実を誤解しないなら挙げない
 - 「わたしの読み」「たとえば」「もし」と断った考え・例、読者への提案、言い回しの好み
 
 quote は記事か題名の該当部分を一字一句そのまま写す（10字以上）。problem は何がどう違うかを1文で。
