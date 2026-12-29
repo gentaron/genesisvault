@@ -27,6 +27,8 @@ export const LenaOutputSchema = z.object({
   topic: z.string().min(5).max(120),
   angle: z.string().min(20).max(400),
   title: z.string().min(8).max(50),
+  /** 予備の題名。1本目が使い回しの検査で落ちたとき、ここから選ぶ（長さは pickTitle が見る）。 */
+  alt_titles: z.array(z.string()).optional(),
   mood_hint: z.enum(['静寂', '思索', '平和', '発見', '情熱', '充実', '自由']),
 });
 export type LenaOutput = z.infer<typeof LenaOutputSchema>;

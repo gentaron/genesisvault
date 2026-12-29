@@ -35,6 +35,7 @@ import { askJury, bodyModelName, type JevAnswer, type JevQuestion } from '../ai/
 import { type Canon, detectCanonViolations, loadCanon } from '../canon/canon.js';
 import { CLEF_REVIEW_CONFIG } from './config.js';
 import { findTitleEchoes } from './title-guard.js';
+import { FIX_HINTS } from './writer-guidance.js';
 
 export interface ClefCheck {
   id: string;
@@ -98,7 +99,8 @@ export const CLEF_QUESTIONS: (JevQuestion & { label: string; veto: boolean; inve
       type: 'noul',
       label: '確認できる具体例が問いの答えを支えている',
       veto: false,
-      prompt: '一つの問いに答え、出典で確認できる事実、架空と明示した具体例、または未実施と明示した比較手順で答えの範囲を説明しているか。企画にはない一人称の実測・体験を結果として語った場合は偽。',
+      prompt:
+        '一つの問いに答え、出典で確認できる事実、架空と明示した具体例、または未実施と明示した比較手順で答えの範囲を説明しているか。企画にはない一人称の実測・体験を結果として語った場合は偽。',
       inverse:
         '根拠になる具体例がない、未実施を実測結果として書いている、あるいは唯一の問いに答えていないか。',
     },
@@ -231,7 +233,7 @@ export function decideJury(
 
 let forbiddenTermsCache: string[] | null = null;
 /** qualityGate.forbiddenTopics はスキーマ未宣言で PIPELINE_CONFIG から落ちる（LM-018）。生の JSON から読む。 */
-function forbiddenTerms(): string[] {
+export function forbiddenTerms(): string[] {
   if (!forbiddenTermsCache) {
     try {
       const raw = JSON.parse(
@@ -381,7 +383,7 @@ export function buildClefFeedback(verdict: ClefVerdict): string {
     ...failed.map((c) =>
       c.source === 'symbolic'
         ? `- ${c.label}: ${c.evidence ?? ''} を削除・言い換えること`
-        : `- ${c.label}（${c.value == null ? '判定なし' : `${Math.round(c.value * 100)}%`} / 基準 ${Math.round(c.threshold * 100)}%）`,
+        : `- ${c.label}（${c.value == null ? '判定なし' : `${Math.round(c.value * 100)}%`} / 基準 ${Math.round(c.threshold * 100)}%）${FIX_HINTS[c.id] ? `\n  直し方: ${FIX_HINTS[c.id]}` : ''}`,
     ),
   ].join('\n');
 }
