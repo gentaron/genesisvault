@@ -22,3 +22,8 @@
   from = "/api/unlock-legacy"
   to = "/.netlify/functions/reader"
   status = 200
+
+[[redirects]]
+  from = "/api/x402/:product"
+  to = "/.netlify/functions/reader?product=:product"
+  status = 200

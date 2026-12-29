@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs/promises';
 import path from 'path';
 import { parse } from 'yaml';
+import { commerce } from '../_lib/commerce';
 import { hmacVerify } from '../_lib/paywall';
 
 const POSTS_DIR = path.join(process.cwd(), 'src/content/posts');
@@ -57,8 +58,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const postFile = published[index].file;
     if (index >= 2 && !hmacVerify(req.headers.cookie).valid) {
       res.setHeader('Content-Type', 'text/plain');
-      res.setHeader('WWW-Authenticate', 'X-Payment realm="USDC" price="3" chain="ethereum"');
-      return res.status(402).send('Payment required');
+      if (commerce.paywallSalesOpen) {
+        res.setHeader('WWW-Authenticate', 'X-Payment realm="USDC" price="3" chain="ethereum"');
+      }
+      return res
+        .status(402)
+        .send(commerce.paywallSalesOpen ? 'Payment required' : 'Members only. Sales are paused.');
     }
 
     const raw = await fs.readFile(path.join(POSTS_DIR, postFile), 'utf-8');

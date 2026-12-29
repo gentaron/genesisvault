@@ -2,6 +2,8 @@
 
 ## Overview
 
+> 2026-12-29 から新規販売は停止中（ADR-0024）。購入済みの復元だけが動く。
+
 The Genesis Vault paywall verifies 3 USDC Ethereum payments and grants access via HMAC-signed cookies. This runbook covers operational procedures for the Phase δ implementation.
 
 ## Architecture (Phase δ)

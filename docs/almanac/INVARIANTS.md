@@ -293,6 +293,16 @@ HMAC 署名 Cookie の検証がすべて（Phase δ / ADR-0004）。
 
 - **守り方**: `tests/paywall-server.test.ts`, `e2e/paywall-bypass.spec.ts`
 
+### INV-027: 確認が揃わない商品は売らない。x402 は本番のお金を動かせない
+
+販売の可否は `api/_lib/commerce.ts` の `evaluateProduct()` だけが決める。確認者・確認日・期限・証拠の
+どれかが欠けた項目は未確認で、1つでも残れば売らない。`cleared` にできるのはオーナーだけ。
+`api/_lib/x402.ts` のネットワークとトークンは定数で、環境変数から本番に変えられない（ADR-0024）。
+
+決済は必ず商品の用意の後。結果が分からない決済を「失敗」と決めつけて払い直させない。
+
+- **守り方**: `tests/commerce-gate.test.ts`、`tests/x402.test.ts`、`tests/paywall-sales.test.ts`
+
 ### INV-010: ゲート記事の本文は検索インデックスに載せない
 
 Pagefind は静的インデックスを公開ディレクトリに吐く。
