@@ -3086,6 +3086,20 @@
         "瞑想・マインドフルネス": 8,
         "AI・テクノロジー": 3
       }
+    },
+    {
+      "slug": "2026-12-29-post-0u6kb6",
+      "date": "2026-12-29",
+      "theme": "読書",
+      "sceneId": "open-book-garden",
+      "prompt": "an open book resting on a garden bench under dappled leaves, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 21,
+        "瞑想・マインドフルネス": 3,
+        "ジャーナリング": 1,
+        "散歩・日常": 3,
+        "AI・テクノロジー": 1
+      }
     }
   ]
 }
