@@ -1,7 +1,8 @@
 /**
- * x402 v2（exact / EIP-3009）の受け口。Base Sepolia テストネット専用。
+ * x402 v2（exact / EIP-3009）の受け口。
  *
- * ネットワークとトークンは定数で、設定や環境変数では本番に変えられない（INV-027）。
+ * ネットワークとトークンの組は定数で、環境変数からは差し替えられない。どちらを使うかは
+ * 商品の種類で決まり、本番は `commerce.ts` の確認が揃った商品だけが届く（INV-027）。
  * 秘密鍵は持たない。署名の検証と送金は外部の facilitator が行う。
  *
  * 順番は仕様の authorization フロー: 検証 → 商品の用意 → 決済 → 引き渡し。
@@ -16,12 +17,36 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { CounterConfig } from './views';
 
-export const TESTNET = {
+export interface Network {
+  network: string;
+  /** そのネットワークの USDC */
+  asset: string;
+  /** USDC の EIP-712 ドメイン名。テストネットと本番で違う */
+  assetName: string;
+  facilitator: string;
+  maxTimeoutSeconds: number;
+  testnet: boolean;
+}
+
+/** Base Sepolia。トークンに金銭価値は無い */
+export const TESTNET: Network = {
   network: 'eip155:84532',
   asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
+  assetName: 'USDC',
   facilitator: 'https://x402.org/facilitator',
   maxTimeoutSeconds: 60,
-} as const;
+  testnet: true,
+};
+
+/** Base 本番。facilitator は CDP で、鍵による認証が要る（cdp-auth.ts） */
+export const MAINNET: Network = {
+  network: 'eip155:8453',
+  asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+  assetName: 'USD Coin',
+  facilitator: 'https://api.cdp.coinbase.com/platform/v2/x402',
+  maxTimeoutSeconds: 60,
+  testnet: false,
+};
 
 /** HTTP トランスポート仕様が勧めるヘッダー1本の上限 */
 const MAX_HEADER_BYTES = 8190;
@@ -38,7 +63,7 @@ const PayloadSchema = z.object({
   x402Version: z.literal(2),
   accepted: z.object({
     scheme: z.literal('exact'),
-    network: z.literal(TESTNET.network),
+    network: z.string(),
     amount: Uint,
     asset: Address,
     payTo: Address,
@@ -60,16 +85,19 @@ const PayloadSchema = z.object({
 export type PaymentPayload = z.infer<typeof PayloadSchema>;
 export type PaymentRequirements = PaymentPayload['accepted'];
 
-export function paymentRequirements(amount: string, payTo: string): PaymentRequirements {
+export function paymentRequirements(
+  amount: string,
+  payTo: string,
+  on: Network = TESTNET,
+): PaymentRequirements {
   return {
     scheme: 'exact',
-    network: TESTNET.network,
+    network: on.network,
     amount,
-    asset: TESTNET.asset,
+    asset: on.asset,
     payTo,
-    maxTimeoutSeconds: TESTNET.maxTimeoutSeconds,
-    // EIP-712 のドメイン。Base Sepolia の USDC は name "USDC" / version "2"
-    extra: { name: 'USDC', version: '2' },
+    maxTimeoutSeconds: on.maxTimeoutSeconds,
+    extra: { name: on.assetName, version: '2' },
   };
 }
 
@@ -99,11 +127,17 @@ export interface Facilitator {
   ): Promise<z.infer<typeof SettleSchema>>;
 }
 
-export function httpFacilitator(url: string = TESTNET.facilitator): Facilitator {
+export function httpFacilitator(
+  url: string = TESTNET.facilitator,
+  authorize?: (method: string, url: string) => string,
+): Facilitator {
   async function call(path: string, payment: unknown, requirements: PaymentRequirements) {
-    const response = await fetch(`${url}/${path}`, {
+    const target = `${url}/${path}`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (authorize) headers.Authorization = authorize('POST', target);
+    const response = await fetch(target, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         x402Version: 2,
         paymentPayload: payment,
@@ -113,7 +147,9 @@ export function httpFacilitator(url: string = TESTNET.facilitator): Facilitator 
       signal: AbortSignal.timeout(path === 'settle' ? 20_000 : 8_000),
     });
     // 失敗の理由は 4xx の本文に入って届くことがある。形はスキーマで検査する
-    if (response.status >= 500) throw new Error(`facilitator ${path}: ${response.status}`);
+    // 認証と回数制限の失敗は支払いの良し悪しではないので、5xx と同じく例外にする
+    if (response.status >= 500 || [401, 403, 429].includes(response.status))
+      throw new Error(`facilitator ${path}: ${response.status}`);
     return response.json();
   }
   return {
@@ -142,7 +178,7 @@ export interface Ledger {
   release(id: string): Promise<void>;
 }
 
-const RecordSchema = z.object({
+export const RecordSchema = z.object({
   state: z.enum(['pending', 'settled', 'unknown']),
   productId: z.string(),
   orderId: z.string(),
@@ -216,6 +252,7 @@ function mismatch(payment: PaymentPayload, want: PaymentRequirements, now: numbe
   const latest = seconds + BigInt(want.maxTimeoutSeconds + CLOCK_SKEW_SECONDS);
 
   if (
+    accepted.network !== want.network ||
     accepted.amount !== want.amount ||
     !same(accepted.asset, want.asset) ||
     !same(accepted.payTo, want.payTo) ||
@@ -233,6 +270,7 @@ function mismatch(payment: PaymentPayload, want: PaymentRequirements, now: numbe
 
 export async function processPayment(request: PaymentRequest): Promise<PaymentResult> {
   const { header, productId, requirements, facilitator, ledger, now } = request;
+  const testnet = requirements.network !== MAINNET.network;
 
   const reply = (status: number, body: unknown): PaymentResult => ({ status, headers: {}, body });
   const paymentRequired = (error: string): PaymentResult => ({
@@ -245,7 +283,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
         accepts: [requirements],
       }),
     },
-    body: { error, charged: false, testnet: true },
+    body: { error, charged: false, testnet },
   });
   const unresolved = (orderId: string) =>
     reply(503, {
@@ -272,7 +310,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
           amount: requirements.amount,
           asset: requirements.asset,
           settledAt: new Date(record.at).toISOString(),
-          testnet: true,
+          testnet,
         },
       },
     };

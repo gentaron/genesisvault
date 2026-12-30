@@ -295,15 +295,19 @@ HMAC 署名 Cookie の検証がすべて（Phase δ / ADR-0004）。
 
 - **守り方**: `tests/paywall-server.test.ts`, `tests/article-access.test.ts`
 
-### INV-027: 確認が揃わない商品は売らない。x402 は本番のお金を動かせない
+### INV-027: 確認が揃わない商品は売らない。環境変数だけでは本番のお金を動かせない
 
 販売の可否は `api/_lib/commerce.ts` の `evaluateProduct()` だけが決める。確認者・確認日・期限・証拠の
 どれかが欠けた項目は未確認で、1つでも残れば売らない。`cleared` にできるのはオーナーだけ。
-`api/_lib/x402.ts` のネットワークとトークンは定数で、環境変数から本番に変えられない（ADR-0024）。
+`api/_lib/x402.ts` のネットワークとトークンの組は定数で、見本は必ずテストネット、販売商品は必ず本番を使う。
+`X402_MODE=mainnet` にしても、確認の無い商品は 451 のまま（ADR-0027）。
+
+売るのは作り置きのデータだけ。支払いを受けてから推論や GPU を動かす商品を作らない。
+最低価格 `MIN_AMOUNT` は、決済の手数料の10倍を下回らせない。
 
 決済は必ず商品の用意の後。結果が分からない決済を「失敗」と決めつけて払い直させない。
 
-- **守り方**: `tests/commerce-gate.test.ts`、`tests/x402.test.ts`、`tests/paywall-sales.test.ts`
+- **守り方**: `tests/commerce-gate.test.ts`、`tests/x402.test.ts`、`tests/x402-mainnet.test.ts`、`tests/paywall-sales.test.ts`
 
 ### INV-010: ゲート記事の本文は検索インデックスに載せない
 

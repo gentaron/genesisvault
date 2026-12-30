@@ -37,10 +37,6 @@ it('鍵を戻した日でも、オーナーは本文を読める', async () => {
   expect(reply.body.length).toBeGreaterThan(200);
 });
 
-it('x402 の入口にも元のパスで届く', async () => {
-  expect(JSON.parse((await get('/api/x402/catalog')).body).testnetOnly).toBe(true);
-});
-
 it('壊れたパスは記事にも決済にも進まない', async () => {
   expect((await get('/api/article/%E0%A4%A')).statusCode).toBe(400);
   expect((await get('/api/article/../../etc/passwd')).statusCode).not.toBe(200);
