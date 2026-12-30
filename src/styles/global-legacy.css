@@ -877,8 +877,20 @@ footer {
     padding: 0 1rem;
   }
 
+  /* サイト名とメニューを2段に分ける。1段だと収まらず、全ページが横に動いてしまう */
+  .site-header nav {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
   .nav-links {
-    gap: 1rem;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .site-header nav a {
+    margin-left: 0;
   }
 
   .gv-wallet-picker-modal {
