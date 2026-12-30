@@ -69,8 +69,16 @@ describe('/api/x402/[product]', () => {
     expect((await call('testnet-sample', 'POST')).status).toBe(405);
   });
 
+  it.each(['catalog', 'testnet-sample', 'research-brief'])('非公開なら %s は 404', async (id) => {
+    vi.stubEnv('X402_MODE', '');
+    const out = await call(id);
+    expect(out.status).toBe(404);
+    expect(out.body).toEqual({ error: 'Not found' });
+    expect(out.headers['PAYMENT-REQUIRED']).toBeUndefined();
+  });
+
   it.each([
-    ['停止中', 'X402_MODE', ''],
+    ['知らないモード', 'X402_MODE', 'off'],
     ['受取先が無い', 'X402_TESTNET_PAY_TO', ''],
     ['受取先の形が違う', 'X402_TESTNET_PAY_TO', '0x1'],
     ['台帳が無い', 'KV_REST_API_URL', ''],
