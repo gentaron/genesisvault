@@ -287,7 +287,8 @@ describe('ブラウザからの支払い', () => {
     expect(result.status).toBe(200);
     expect(result.body.receipt?.transaction).toBe(TX);
     expect(sent).toEqual([`${X402_ORG}/verify`, `${X402_ORG}/settle`]);
-    expect(data.size).toBe(1);
+    // 支払いの記録と、注文の番号の記録
+    expect(data.size).toBe(2);
     expect(JSON.stringify([...data.values()]).toLowerCase()).not.toContain(
       buyer.address.toLowerCase(),
     );

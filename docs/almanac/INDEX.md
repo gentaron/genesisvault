@@ -5,7 +5,7 @@
 このリポジトリで「なぜそうなっているか」を探すときの入口。
 設計判断は ADR、壊れたときの手順は Runbook にある。
 
-## ADR — 設計判断の記録（29件）
+## ADR — 設計判断の記録（30件）
 
 不可逆な決定と、その理由。新しい ADR は次の番号を使うこと（番号の重複は `bun run verify` で失敗する）。
 
@@ -40,6 +40,7 @@
 | 0027 | [ADR-0027: x402 をテスト公開し、本番の受け口は台帳の内側に作る](../adr/0027-x402-live-path.md) | Accepted（Decision 1 の公開は ADR-0028 で取り消し） | 2026-12-30 |
 | 0028 | [ADR-0028: x402 を一般公開しない](../adr/0028-x402-closed.md) | Accepted | 2026-12-30 |
 | 0029 | [ADR-0029: x402 を Solana と複数の EVM チェーンに対応させる](../adr/0029-x402-solana-and-more-chains.md) | Accepted | 2026-12-30 |
+| 0030 | [ADR-0030: x402 に注文の番号（payment-identifier）を足し、二重の支払いを防ぐ](../adr/0030-x402-payment-identifier.md) | Accepted | 2026-12-30 |
 
 ## Runbook — 手順書（10件）
 

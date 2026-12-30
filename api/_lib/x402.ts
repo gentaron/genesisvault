@@ -53,10 +53,31 @@ const EvmPayload = z.object({
     nonce: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
   }),
 });
+/** 買い手が付ける注文の番号（payment-identifier 拡張）。同じ注文で二度払わせないため */
+const PaymentId = z.string().regex(/^[A-Za-z0-9_-]{16,128}$/);
+const PAYMENT_IDENTIFIER = {
+  info: { required: false },
+  schema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      required: { type: 'boolean' },
+      id: { type: 'string', minLength: 16, maxLength: 128 },
+    },
+    required: ['required'],
+  },
+};
 const PayloadSchema = z.object({
   x402Version: z.literal(2),
   accepted: Accepted,
   payload: z.union([EvmPayload, SvmPayload]),
+  extensions: z
+    .object({
+      'payment-identifier': z
+        .object({ info: z.object({ id: z.unknown().optional() }).optional() })
+        .optional(),
+    })
+    .optional(),
 });
 export type PaymentRequirements = z.infer<typeof Accepted>;
 
@@ -171,6 +192,8 @@ export interface LedgerRecord {
   proof: string;
   at: number;
   transaction?: string;
+  /** 注文の番号の記録だけが持つ。実際の支払いの記録を指す */
+  payment?: string;
 }
 
 export interface Ledger {
@@ -188,6 +211,7 @@ export const RecordSchema = z.object({
   proof: z.string(),
   at: z.number(),
   transaction: z.string().optional(),
+  payment: z.string().optional(),
 });
 
 /** Upstash / Vercel KV の REST API に置く台帳。接続情報はアクセスカウンタと共用。 */
@@ -312,6 +336,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
         error,
         resource: { ...request.resource, mimeType: 'application/json' },
         accepts: options,
+        extensions: { 'payment-identifier': PAYMENT_IDENTIFIER },
       }),
     },
     body: { error, charged: false, testnet },
@@ -382,6 +407,26 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   }
   const proof = sha256(header);
 
+  const rawOrder = parsed.data.extensions?.['payment-identifier']?.info?.id;
+  const order = PaymentId.safeParse(rawOrder);
+  if (rawOrder !== undefined && !order.success) {
+    return reply(400, { error: 'invalid_payment_identifier', charged: false });
+  }
+  const orderKey = order.success ? sha256(`order:${productId}:${order.data}`) : null;
+  // 同じ注文かどうかは、条件と払う人で決める。Solana は払う人を取り出さないので、取引そのものを使う
+  const payer = 'authorization' in payload ? payload.authorization.from.toLowerCase() : id;
+  const fingerprint = sha256(
+    JSON.stringify([
+      requirements.scheme,
+      requirements.network,
+      requirements.asset,
+      requirements.amount,
+      requirements.payTo,
+      request.resource.url,
+      payer,
+    ]),
+  );
+
   // 期限の検査より先に台帳を見る。決済済みの人が取り直すころには期限が切れているため
   const known = await ledger.get(id);
   if (known) {
@@ -411,6 +456,23 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   }
   if (!verdict.isValid) return paymentRequired(verdict.invalidReason ?? 'invalid_payment');
 
+  // 署名を確かめた後に見る。注文の番号を知っているだけの他人に、支払い済みの品を渡さないため
+  const placed = orderKey ? await ledger.get(orderKey) : null;
+  if (orderKey && placed?.payment) {
+    if (placed.proof !== fingerprint) {
+      return reply(409, { error: 'payment_identifier_conflict', charged: false });
+    }
+    const paid = await ledger.get(placed.payment);
+    if (paid?.state === 'unknown') return unresolved(paid.orderId);
+    if (paid?.state === 'settled') {
+      // 今回の署名は使わない。前の支払いの品をもう一度渡す
+      return now() - paid.at > REDELIVERY_MS
+        ? reply(409, { error: 'payment_already_used', orderId: paid.orderId })
+        : delivered(await request.deliver(), paid);
+    }
+    return reply(409, { error: 'payment_in_progress', orderId: placed.orderId });
+  }
+
   const pending: LedgerRecord = {
     state: 'pending',
     productId,
@@ -421,12 +483,31 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   if (!(await ledger.claim(id, pending))) {
     return reply(409, { error: 'payment_in_progress', orderId: pending.orderId });
   }
+  /** 請求しなかったときは、支払いと注文の番号の両方を空けて、やり直せるようにする */
+  const release = async () => {
+    if (orderKey) await ledger.release(orderKey);
+    await ledger.release(id);
+  };
+  if (orderKey) {
+    const placing = { ...pending, proof: fingerprint, payment: id };
+    let first = false;
+    try {
+      first = await ledger.claim(orderKey, placing);
+    } catch (err) {
+      await ledger.release(id);
+      throw err;
+    }
+    if (!first) {
+      await ledger.release(id);
+      return reply(409, { error: 'payment_in_progress', charged: false });
+    }
+  }
 
   let data: unknown;
   try {
     data = await request.deliver();
   } catch {
-    await ledger.release(id);
+    await release();
     return reply(500, { error: 'product_unavailable', charged: false });
   }
 
@@ -464,7 +545,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   // 取引番号が無い失敗だけを「送金されていない」とみなす
   const nothingSent = settled?.success === false && settled.transaction === '';
   if (nothingSent && settled?.errorReason !== 'unexpected_settle_error') {
-    await ledger.release(id);
+    await release();
     return paymentRequired(settled?.errorReason ?? 'settlement_failed');
   }
   await record({ ...pending, state: 'unknown', transaction: settled?.transaction || undefined });
