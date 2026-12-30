@@ -92,7 +92,7 @@ const upcoming = commerce.products.filter((product) => product.kind === 'commerc
   const noWallet = document.querySelector<HTMLElement>('#x402-wallet');
 
   const REASONS: Record<string, string> = {
-    insufficient_funds: 'テスト用の USDC が足りません。上の配布ページで受け取ってください。',
+    insufficient: 'テスト用の USDC が足りません。上の配布ページで受け取ってください。',
     settlement_unconfirmed: '決済の結果を確認できませんでした。払い直さず、注文番号を控えてください。',
     'x402 is switched off': 'いまは停止中です。',
   };
