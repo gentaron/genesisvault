@@ -3,11 +3,10 @@ import {
   type Facilitator,
   type Ledger,
   type LedgerRecord,
-  type PaymentPayload,
   paymentRequirements,
   processPayment,
-  TESTNET,
 } from '../api/_lib/x402';
+import { TESTNET } from '../api/_lib/x402-networks';
 
 const NOW = 1_800_000_000_000;
 const NOW_SEC = NOW / 1000;
@@ -34,9 +33,9 @@ class MemoryLedger implements Ledger {
   }
 }
 
-function payload(): PaymentPayload {
+function payload() {
   return {
-    x402Version: 2,
+    x402Version: 2 as number,
     accepted: structuredClone(requirements),
     payload: {
       signature: `0x${'1'.repeat(130)}`,
@@ -63,6 +62,7 @@ beforeEach(() => {
   ledger = new MemoryLedger();
   calls = [];
   facilitator = {
+    feePayer: async () => null,
     async verify() {
       calls.push('verify');
       return { isValid: true, payer: PAYER };
@@ -82,7 +82,7 @@ function run(
     header,
     productId: 'testnet-sample',
     resource: { url: 'https://example.test/api/x402/testnet-sample', description: 'sample' },
-    requirements,
+    options: [requirements],
     facilitator,
     ledger,
     now: () => NOW,
@@ -159,7 +159,7 @@ describe('支払いの順番', () => {
 });
 
 describe('条件の改ざん', () => {
-  const cases: [string, (p: PaymentPayload) => void][] = [
+  const cases: [string, (p: ReturnType<typeof payload>) => void][] = [
     ['金額を下げる', (p) => (p.accepted.amount = '1')],
     ['署名側の金額だけ下げる', (p) => (p.payload.authorization.value = '1')],
     ['受取先を変える', (p) => (p.payload.authorization.to = PAYER)],

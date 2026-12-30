@@ -7,13 +7,19 @@ import {
   type Facilitator,
   httpFacilitator,
   type Ledger,
-  MAINNET,
-  type Network,
+  type PaymentRequirements,
   paymentRequirements,
   processPayment,
   redisLedger,
-  TESTNET,
 } from '../_lib/x402';
+import {
+  CDP,
+  isEvmAddress,
+  MAINNETS,
+  type Network,
+  SOLANA_PAY_TO,
+  TESTNETS,
+} from '../_lib/x402-networks';
 
 /** 見本の中身。個人情報も第三者のデータも含まない固定値 */
 const SAMPLE = {
@@ -29,23 +35,41 @@ export interface Host {
 }
 
 interface Till {
-  on: Network;
-  payTo: string;
+  /** 受け取れるチェーンと、その受取先 */
+  ways: { on: Network; payTo: string }[];
   facilitator: Facilitator;
 }
 
 /** 受け取る準備が揃っていれば、その設定を返す。揃わなければ null */
 function openTill(testnet: boolean): Till | null {
   const mode = process.env.X402_MODE;
-  const payTo = (testnet ? process.env.X402_TESTNET_PAY_TO : process.env.X402_PAY_TO) ?? '';
-  if (!/^0x[0-9a-fA-F]{40}$/.test(payTo) || /^0x0{40}$/.test(payTo)) return null;
+  // EVM のアドレスは全チェーン共通、Solana は別の1つ
+  const evm = (testnet ? process.env.X402_TESTNET_PAY_TO : process.env.X402_PAY_TO) ?? '';
+  const svm = process.env.X402_SOLANA_PAY_TO ?? '';
+  const ways = (testnet ? TESTNETS : MAINNETS)
+    .map((on) => ({ on, payTo: on.family === 'evm' ? evm : svm }))
+    .filter(({ on, payTo }) =>
+      on.family === 'evm' ? isEvmAddress(payTo) : payTo === SOLANA_PAY_TO,
+    );
+  if (ways.length === 0) return null;
   if (testnet) {
     const on = mode === 'testnet' || mode === 'mainnet';
-    return on ? { on: TESTNET, payTo, facilitator: httpFacilitator() } : null;
+    return on ? { ways, facilitator: httpFacilitator() } : null;
   }
   const authorize = mode === 'mainnet' ? cdpAuthorizer() : null;
-  if (!authorize) return null;
-  return { on: MAINNET, payTo, facilitator: httpFacilitator(MAINNET.facilitator, authorize) };
+  return authorize ? { ways, facilitator: httpFacilitator(CDP, authorize) } : null;
+}
+
+/** 買い手に見せる条件。Solana の準備が取れないときは、Solana だけを外す */
+async function offers({ ways, facilitator }: Till, amount: string): Promise<PaymentRequirements[]> {
+  const list = await Promise.all(
+    ways.map(async ({ on, payTo }) => {
+      if (on.family === 'evm') return paymentRequirements(amount, payTo, on);
+      const feePayer = await facilitator.feePayer(on.network).catch(() => null);
+      return feePayer ? paymentRequirements(amount, payTo, on, feePayer) : null;
+    }),
+  );
+  return list.filter((item) => item !== null);
 }
 
 /**
@@ -72,7 +96,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse, h
           title: product.title,
           description: product.description,
           amount: product.amount,
-          network: (testnet ? TESTNET : MAINNET).network,
+          networks: (openTill(testnet)?.ways ?? []).map(({ on }) => on.label),
           testnet,
           available: gate.ok && openTill(testnet) !== null,
           blockers: gate.blockers,
@@ -108,6 +132,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse, h
     if (!content) return res.status(503).json({ error: 'Out of stock', charged: false });
     if (owner) return res.status(200).json({ data: content, access: 'owner' });
 
+    const options = await offers(till, product.amount);
+    if (options.length === 0) {
+      return res.status(503).json({ error: 'Temporarily unavailable', charged: false });
+    }
     const result = await processPayment({
       header: Array.isArray(signature) ? signature[0] : signature,
       productId: product.id,
@@ -115,7 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse, h
         url: `https://${req.headers.host}/api/x402/${product.id}`,
         description: product.description,
       },
-      requirements: paymentRequirements(product.amount, till.payTo, till.on),
+      options,
       facilitator: till.facilitator,
       ledger,
       now: Date.now,

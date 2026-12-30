@@ -11,6 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { isSolanaAddress, TESTNETS, X402_ORG } from '../api/_lib/x402-networks.ts';
 import { buy } from '../src/lib/web3/x402-client.ts';
 
 const base = new URL(process.argv[2] ?? 'https://genesisvault.netlify.app').origin;
@@ -35,6 +36,17 @@ if (closed) {
     console.log(`${path}: ${reply.status}`);
     assert.equal(reply.status, 404, `${path} must be hidden`);
     assert.equal(reply.headers.get('payment-required'), null);
+  }
+  // 開け直したときに使えるよう、決済代行がテスト用のチェーンに対応し続けているかも見る
+  const { kinds } = await (await fetch(`${X402_ORG}/supported`)).json();
+  for (const { label, network, family } of TESTNETS) {
+    const kind = kinds.find(
+      (item) => item.x402Version === 2 && item.scheme === 'exact' && item.network === network,
+    );
+    assert.ok(kind, `${label} is no longer supported`);
+    if (family === 'svm')
+      assert.ok(isSolanaAddress(kind.extra?.feePayer), `${label}: no fee payer`);
+    console.log(`${label}: supported`);
   }
   console.log('x402 smoke: closed');
   process.exit(0);

@@ -4,8 +4,9 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdpAuthorizer } from '../api/_lib/cdp-auth';
 import { type Clearance, commerce, OPERATOR_CHECKS } from '../api/_lib/commerce';
-import { type Ledger, type LedgerRecord, MAINNET, TESTNET } from '../api/_lib/x402';
+import type { Ledger, LedgerRecord } from '../api/_lib/x402';
 import { blobLedger, pruneLedger } from '../api/_lib/x402-blobs';
+import { CDP, MAINNET, TESTNET, X402_ORG } from '../api/_lib/x402-networks';
 import handler, { type Host } from '../api/x402/[product]';
 import { buy, readOffer, type Wallet } from '../src/lib/web3/x402-client';
 
@@ -185,7 +186,7 @@ describe('cdpAuthorizer', () => {
     string,
   ][])('%s の鍵で、宛先を固定した短命のトークンを作る', (_name, secret, publicKey, alg) => {
     const env = { CDP_API_KEY_ID: 'key-1', CDP_API_KEY_SECRET: secret } as never;
-    const token = cdpAuthorizer(env, () => 1_000_000)?.('POST', `${MAINNET.facilitator}/verify`);
+    const token = cdpAuthorizer(env, () => 1_000_000)?.('POST', `${CDP}/verify`);
     const [head, body, signature] = String(token).replace('Bearer ', '').split('.');
     const read = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString());
     expect(read(head)).toMatchObject({ alg, kid: 'key-1', typ: 'JWT' });
@@ -285,7 +286,7 @@ describe('ブラウザからの支払い', () => {
     const result = await buy('/api/x402/testnet-sample', wallet, send as typeof fetch);
     expect(result.status).toBe(200);
     expect(result.body.receipt?.transaction).toBe(TX);
-    expect(sent).toEqual([`${TESTNET.facilitator}/verify`, `${TESTNET.facilitator}/settle`]);
+    expect(sent).toEqual([`${X402_ORG}/verify`, `${X402_ORG}/settle`]);
     expect(data.size).toBe(1);
     expect(JSON.stringify([...data.values()]).toLowerCase()).not.toContain(
       buyer.address.toLowerCase(),

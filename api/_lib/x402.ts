@@ -1,5 +1,5 @@
 /**
- * x402 v2（exact / EIP-3009）の受け口。
+ * x402 v2（exact）の受け口。EVM は EIP-3009、Solana は USDC の送金取引で受け取る。
  *
  * ネットワークとトークンの組は定数で、環境変数からは差し替えられない。どちらを使うかは
  * 商品の種類で決まり、本番は `commerce.ts` の確認が揃った商品だけが届く（INV-027）。
@@ -16,37 +16,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { CounterConfig } from './views';
-
-export interface Network {
-  network: string;
-  /** そのネットワークの USDC */
-  asset: string;
-  /** USDC の EIP-712 ドメイン名。テストネットと本番で違う */
-  assetName: string;
-  facilitator: string;
-  maxTimeoutSeconds: number;
-  testnet: boolean;
-}
-
-/** Base Sepolia。トークンに金銭価値は無い */
-export const TESTNET: Network = {
-  network: 'eip155:84532',
-  asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-  assetName: 'USDC',
-  facilitator: 'https://x402.org/facilitator',
-  maxTimeoutSeconds: 60,
-  testnet: true,
-};
-
-/** Base 本番。facilitator は CDP で、鍵による認証が要る（cdp-auth.ts） */
-export const MAINNET: Network = {
-  network: 'eip155:8453',
-  asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
-  assetName: 'USD Coin',
-  facilitator: 'https://api.cdp.coinbase.com/platform/v2/x402',
-  maxTimeoutSeconds: 60,
-  testnet: false,
-};
+import { isSolanaAddress, type Network, TESTNET, TESTNETS, X402_ORG } from './x402-networks';
 
 /** HTTP トランスポート仕様が勧めるヘッダー1本の上限 */
 const MAX_HEADER_BYTES = 8190;
@@ -59,36 +29,42 @@ export const LEDGER_TTL_SECONDS = 30 * 86_400;
 const Address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const Uint = z.string().regex(/^\d{1,78}$/);
 
-const PayloadSchema = z.object({
-  x402Version: z.literal(2),
-  accepted: z.object({
-    scheme: z.literal('exact'),
-    network: z.string(),
-    amount: Uint,
-    asset: Address,
-    payTo: Address,
-    maxTimeoutSeconds: z.number().int(),
-    extra: z.record(z.string(), z.unknown()).optional(),
-  }),
-  payload: z.object({
-    signature: z.string().regex(/^0x(?:[0-9a-fA-F]{2})+$/),
-    authorization: z.object({
-      from: Address,
-      to: Address,
-      value: Uint,
-      validAfter: Uint,
-      validBefore: Uint,
-      nonce: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
-    }),
+const Accepted = z.object({
+  scheme: z.literal('exact'),
+  network: z.string(),
+  amount: Uint,
+  asset: z.string(),
+  payTo: z.string(),
+  maxTimeoutSeconds: z.number().int(),
+  extra: z.record(z.string(), z.unknown()).optional(),
+});
+const SvmPayload = z.object({
+  /** 買い手だけが署名した取引（base64）。手数料を払う人の署名は決済のときに付く */
+  transaction: z.string().regex(/^[A-Za-z0-9+/]{100,1644}={0,2}$/),
+});
+const EvmPayload = z.object({
+  signature: z.string().regex(/^0x(?:[0-9a-fA-F]{2})+$/),
+  authorization: z.object({
+    from: Address,
+    to: Address,
+    value: Uint,
+    validAfter: Uint,
+    validBefore: Uint,
+    nonce: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
   }),
 });
-export type PaymentPayload = z.infer<typeof PayloadSchema>;
-export type PaymentRequirements = PaymentPayload['accepted'];
+const PayloadSchema = z.object({
+  x402Version: z.literal(2),
+  accepted: Accepted,
+  payload: z.union([EvmPayload, SvmPayload]),
+});
+export type PaymentRequirements = z.infer<typeof Accepted>;
 
 export function paymentRequirements(
   amount: string,
   payTo: string,
   on: Network = TESTNET,
+  feePayer?: string,
 ): PaymentRequirements {
   return {
     scheme: 'exact',
@@ -97,7 +73,7 @@ export function paymentRequirements(
     asset: on.asset,
     payTo,
     maxTimeoutSeconds: on.maxTimeoutSeconds,
-    extra: { name: on.assetName, version: '2' },
+    extra: on.family === 'evm' ? { name: on.assetName, version: '2' } : { feePayer },
   };
 }
 
@@ -116,7 +92,20 @@ const SettleSchema = z.object({
   network: z.string(),
 });
 
+const SupportedSchema = z.object({
+  kinds: z.array(
+    z.object({
+      x402Version: z.number(),
+      scheme: z.string(),
+      network: z.string(),
+      extra: z.record(z.string(), z.unknown()).nullish(),
+    }),
+  ),
+});
+
 export interface Facilitator {
+  /** Solana の手数料を払う人のアドレス。対応していなければ null */
+  feePayer(network: string): Promise<string | null>;
   verify(
     payment: unknown,
     requirements: PaymentRequirements,
@@ -128,7 +117,7 @@ export interface Facilitator {
 }
 
 export function httpFacilitator(
-  url: string = TESTNET.facilitator,
+  url: string = X402_ORG,
   authorize?: (method: string, url: string) => string,
 ): Facilitator {
   async function call(path: string, payment: unknown, requirements: PaymentRequirements) {
@@ -153,6 +142,20 @@ export function httpFacilitator(
     return response.json();
   }
   return {
+    async feePayer(network) {
+      const target = `${url}/supported`;
+      const response = await fetch(target, {
+        headers: authorize ? { Authorization: authorize('GET', target) } : {},
+        redirect: 'error',
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) throw new Error(`facilitator supported: ${response.status}`);
+      const kind = SupportedSchema.parse(await response.json()).kinds.find(
+        (item) => item.x402Version === 2 && item.scheme === 'exact' && item.network === network,
+      );
+      const payer = kind?.extra?.feePayer;
+      return typeof payer === 'string' && isSolanaAddress(payer) ? payer : null;
+    },
     verify: async (payment, req) => VerifySchema.parse(await call('verify', payment, req)),
     settle: async (payment, req) => SettleSchema.parse(await call('settle', payment, req)),
   };
@@ -233,7 +236,8 @@ interface PaymentRequest {
   header: string | undefined;
   productId: string;
   resource: { url: string; description: string };
-  requirements: PaymentRequirements;
+  /** 受け取れるチェーンごとの条件。買い手はどれか1つを選ぶ */
+  options: PaymentRequirements[];
   facilitator: Facilitator;
   ledger: Ledger;
   now: () => number;
@@ -244,22 +248,49 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 const toHeader = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64');
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** 提示した条件と1つでも違えば理由を返す。合っていれば null */
-function mismatch(payment: PaymentPayload, want: PaymentRequirements, now: number): string | null {
-  const { accepted } = payment;
-  const { authorization } = payment.payload;
+/** 買い手が選んだ条件を、こちらが出した中から探す。1つでも値が違えば null */
+function chosen(
+  accepted: PaymentRequirements,
+  options: PaymentRequirements[],
+): PaymentRequirements | null {
+  const want = options.find((option) => option.network === accepted.network);
+  if (!want) return null;
+  // Solana のアドレスは大文字と小文字で別物になる
+  const solana = want.network.startsWith('solana:');
+  const equal = solana ? (a: string, b: string) => a === b : same;
+  if (
+    accepted.amount !== want.amount ||
+    !equal(accepted.asset, want.asset) ||
+    !equal(accepted.payTo, want.payTo) ||
+    accepted.maxTimeoutSeconds !== want.maxTimeoutSeconds
+  ) {
+    return null;
+  }
+  if (!solana) return want;
+  // 手数料を払う人は facilitator が何人か持っていて、提示のたびに変わりうる。
+  // 買い手が署名に使った人を渡す。自分の鍵でなければ facilitator が断る
+  const feePayer = accepted.extra?.feePayer;
+  if (typeof feePayer !== 'string' || !isSolanaAddress(feePayer)) return null;
+  return { ...want, extra: { feePayer } };
+}
+
+/** Solana の取引から署名を除いた本文。署名欄を書き換えても、同じ支払いだと分かるように */
+function solanaMessage(transaction: string): Buffer | null {
+  const bytes = Buffer.from(transaction, 'base64');
+  const signatures = bytes[0];
+  const start = 1 + signatures * 64;
+  return signatures >= 1 && signatures <= 4 && bytes.length > start ? bytes.subarray(start) : null;
+}
+
+/** 署名の中身が条件と違えば理由を返す。合っていれば null */
+function mismatch(
+  authorization: z.infer<typeof EvmPayload>['authorization'],
+  want: PaymentRequirements,
+  now: number,
+): string | null {
   const seconds = BigInt(Math.floor(now / 1000));
   const latest = seconds + BigInt(want.maxTimeoutSeconds + CLOCK_SKEW_SECONDS);
 
-  if (
-    accepted.network !== want.network ||
-    accepted.amount !== want.amount ||
-    !same(accepted.asset, want.asset) ||
-    !same(accepted.payTo, want.payTo) ||
-    accepted.maxTimeoutSeconds !== want.maxTimeoutSeconds
-  ) {
-    return 'accepted_mismatch';
-  }
   if (!same(authorization.to, want.payTo)) return 'recipient_mismatch';
   if (authorization.value !== want.amount) return 'value_mismatch';
   if (BigInt(authorization.validAfter) > seconds) return 'not_yet_valid';
@@ -269,8 +300,8 @@ function mismatch(payment: PaymentPayload, want: PaymentRequirements, now: numbe
 }
 
 export async function processPayment(request: PaymentRequest): Promise<PaymentResult> {
-  const { header, productId, requirements, facilitator, ledger, now } = request;
-  const testnet = requirements.network !== MAINNET.network;
+  const { header, productId, options, facilitator, ledger, now } = request;
+  const testnet = TESTNETS.some((item) => item.network === options[0]?.network);
 
   const reply = (status: number, body: unknown): PaymentResult => ({ status, headers: {}, body });
   const paymentRequired = (error: string): PaymentResult => ({
@@ -280,7 +311,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
         x402Version: 2,
         error,
         resource: { ...request.resource, mimeType: 'application/json' },
-        accepts: [requirements],
+        accepts: options,
       }),
     },
     body: { error, charged: false, testnet },
@@ -292,7 +323,11 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
       orderId,
       message: 'Do not pay again. Quote the orderId so the transaction can be checked.',
     });
-  const delivered = (data: unknown, record: LedgerRecord): PaymentResult => {
+  const deliverWith = (
+    requirements: PaymentRequirements,
+    data: unknown,
+    record: LedgerRecord,
+  ): PaymentResult => {
     const receipt = {
       success: true,
       transaction: record.transaction,
@@ -328,12 +363,23 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   const parsed = PayloadSchema.safeParse(raw);
   if (!parsed.success) return paymentRequired('invalid_payload');
 
-  const { authorization } = parsed.data.payload;
-  const id = sha256(
-    [requirements.network, requirements.asset, authorization.from, authorization.nonce]
-      .join(':')
-      .toLowerCase(),
-  );
+  const { accepted, payload } = parsed.data;
+  const requirements = chosen(accepted, options);
+  if (!requirements) return paymentRequired('accepted_mismatch');
+  const solana = requirements.network.startsWith('solana:');
+  if (solana !== 'transaction' in payload) return paymentRequired('invalid_payload');
+  const delivered = (data: unknown, record: LedgerRecord) =>
+    deliverWith(requirements, data, record);
+
+  let id: string;
+  if ('transaction' in payload) {
+    const message = solanaMessage(payload.transaction);
+    if (!message) return paymentRequired('invalid_payload');
+    id = sha256(`${requirements.network}:${message.toString('base64')}`);
+  } else {
+    const { from, nonce } = payload.authorization;
+    id = sha256([requirements.network, requirements.asset, from, nonce].join(':').toLowerCase());
+  }
   const proof = sha256(header);
 
   // 期限の検査より先に台帳を見る。決済済みの人が取り直すころには期限が切れているため
@@ -352,7 +398,9 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
     return delivered(await request.deliver(), known);
   }
 
-  const problem = mismatch(parsed.data, requirements, now());
+  // Solana の宛先・金額・期限は取引の中にあり、facilitator がチェーン上の状態と一緒に調べる
+  const problem =
+    'authorization' in payload ? mismatch(payload.authorization, requirements, now()) : null;
   if (problem) return paymentRequired(problem);
 
   let verdict: Awaited<ReturnType<Facilitator['verify']>>;
@@ -401,7 +449,7 @@ export async function processPayment(request: PaymentRequest): Promise<PaymentRe
   const confirmed =
     settled?.success === true &&
     settled.network === requirements.network &&
-    /^0x[0-9a-fA-F]{64}$/.test(settled.transaction);
+    (solana ? /^[1-9A-HJ-NP-Za-km-z]{64,88}$/ : /^0x[0-9a-fA-F]{64}$/).test(settled.transaction);
   if (settled && confirmed) {
     const done: LedgerRecord = {
       ...pending,

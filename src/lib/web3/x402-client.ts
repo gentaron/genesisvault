@@ -34,7 +34,8 @@ const toHeader = (value: unknown) =>
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function readOffer(header: string): Offer {
-  const offer = fromHeader(header).accepts?.[0] as Offer | undefined;
+  const accepts: Offer[] = fromHeader(header).accepts ?? [];
+  const offer = accepts.find((item) => item.network === TESTNET_OFFER.network);
   if (
     offer?.scheme !== 'exact' ||
     offer.network !== TESTNET_OFFER.network ||
