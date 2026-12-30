@@ -56,6 +56,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse, h
   res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
+  // 公開していないあいだは、商品があることも見せない（ADR-0028）
+  const owner = isOwner(req.headers);
+  if (!process.env.X402_MODE && !owner) return res.status(404).json({ error: 'Not found' });
+
   const now = Date.now();
   const id = req.query.product;
   if (id === 'catalog') {
@@ -80,7 +84,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse, h
   const product = commerce.products.find((item) => item.id === id);
   if (!product) return res.status(404).json({ error: 'Unknown product' });
   const testnet = product.kind === 'testnet-sample';
-  const owner = isOwner(req.headers);
   if (testnet && owner) return res.status(200).json({ data: SAMPLE, access: 'owner' });
 
   const gate = evaluateProduct(commerce, product.id, now);

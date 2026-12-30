@@ -2,7 +2,8 @@
 /**
  * 公開中の x402 を外から確かめる。お金もテスト用トークンも使わない。
  *
- *   bun scripts/x402-smoke.mjs https://genesisvault.netlify.app
+ *   bun scripts/x402-smoke.mjs https://genesisvault.netlify.app           公開中の確認
+ *   bun scripts/x402-smoke.mjs https://genesisvault.netlify.app --closed  非公開の確認
  *
  * 残高の無い使い捨ての鍵で正しく署名し、決済代行が「残高不足」と答えることを見る。
  * ここまで届けば、提示・署名・台帳の読み取り・決済代行との通信が本物でつながっている。
@@ -15,9 +16,11 @@ import { buy } from '../src/lib/web3/x402-client.ts';
 const base = new URL(process.argv[2] ?? 'https://genesisvault.netlify.app').origin;
 const get = (path) => fetch(`${base}${path}`, { signal: AbortSignal.timeout(30_000) });
 
+const closed = process.argv.includes('--closed');
+
 async function whenReady() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    const reply = await get('/x402').catch(() => null);
+    const reply = await get(closed ? '/' : '/x402').catch(() => null);
     if (reply?.ok) return;
     await new Promise((resolve) => setTimeout(resolve, 15_000));
   }
@@ -25,6 +28,17 @@ async function whenReady() {
 }
 
 await whenReady();
+
+if (closed) {
+  for (const path of ['/x402', '/api/x402/catalog', '/api/x402/testnet-sample']) {
+    const reply = await get(path);
+    console.log(`${path}: ${reply.status}`);
+    assert.equal(reply.status, 404, `${path} must be hidden`);
+    assert.equal(reply.headers.get('payment-required'), null);
+  }
+  console.log('x402 smoke: closed');
+  process.exit(0);
+}
 
 const catalog = await (await get('/api/x402/catalog')).json();
 const sample = catalog.products.find((product) => product.testnet);

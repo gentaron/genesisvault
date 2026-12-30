@@ -1,6 +1,6 @@
 # ADR-0027: x402 をテスト公開し、本番の受け口は台帳の内側に作る
 
-**Status**: Accepted
+**Status**: Accepted（Decision 1 の公開は ADR-0028 で取り消し）
 **Date**: 2026-12-30
 **Deciders**: gentaron
 **Supersedes**: ADR-0024 の 3（テストネット専用）
