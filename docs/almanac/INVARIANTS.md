@@ -307,7 +307,7 @@ HMAC 署名 Cookie の検証がすべて（Phase δ / ADR-0004）。
 
 決済は必ず商品の用意の後。結果が分からない決済を「失敗」と決めつけて払い直させない。
 
-- **守り方**: `tests/commerce-gate.test.ts`、`tests/x402.test.ts`、`tests/x402-mainnet.test.ts`、`tests/paywall-sales.test.ts`
+- **守り方**: `tests/commerce-gate.test.ts`、`tests/x402.test.ts`、`tests/x402-mainnet.test.ts`、`tests/x402-order-id.test.ts`、`tests/paywall-sales.test.ts`
 
 ### INV-010: ゲート記事の本文は検索インデックスに載せない
 

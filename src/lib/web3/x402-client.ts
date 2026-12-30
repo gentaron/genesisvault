@@ -33,6 +33,19 @@ const toHeader = (value: unknown) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))));
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+interface Extension {
+  info?: Record<string, unknown>;
+  schema?: unknown;
+}
+
+/** 注文の番号を付ける。サーバーが対応を示していなければ何も付けない */
+export function withOrderId(header: string, orderId: string) {
+  const offered: Extension | undefined = fromHeader(header).extensions?.['payment-identifier'];
+  if (!offered) return {};
+  const info = { ...offered.info, id: orderId };
+  return { extensions: { 'payment-identifier': { ...offered, info } } };
+}
+
 export function readOffer(header: string): Offer {
   const accepts: Offer[] = fromHeader(header).accepts ?? [];
   const offer = accepts.find((item) => item.network === TESTNET_OFFER.network);
@@ -117,6 +130,8 @@ export async function buy(
   url: string,
   wallet: Wallet,
   send: typeof fetch = (...args) => fetch(...args),
+  /** 同じ注文のやり直しでは同じ番号を渡す。二重の支払いにならない */
+  orderId = `pay_${crypto.randomUUID()}`,
 ): Promise<Purchase> {
   const first = await send(url);
   const header = first.headers.get('PAYMENT-REQUIRED');
@@ -138,6 +153,7 @@ export async function buy(
     x402Version: 2,
     accepted: offer,
     payload: { signature, authorization: data.message },
+    ...withOrderId(header, orderId),
   });
   const paid = await send(url, { headers: { 'PAYMENT-SIGNATURE': payment } });
   return { status: paid.status, body: await paid.json() };
