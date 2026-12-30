@@ -1,6 +1,6 @@
 # ADR-0024: 本番の暗号資産販売を閉じ、x402 はテストネット専用で作る
 
-**Status**: Accepted
+**Status**: Accepted（Decision 3 は ADR-0027 で置き換え）
 **Date**: 2026-12-29
 **Deciders**: gentaron
 

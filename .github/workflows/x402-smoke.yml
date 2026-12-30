@@ -1,0 +1,34 @@
+name: x402 Smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 22 * * *'
+  pull_request:
+    paths:
+      - 'api/_lib/x402*'
+      - 'api/_lib/cdp-auth.ts'
+      - 'api/_lib/commerce.ts'
+      - 'api/x402/**'
+      - 'netlify/functions/x402*'
+      - 'src/lib/web3/x402-client.ts'
+      - 'scripts/x402-smoke.mjs'
+      - '.github/workflows/x402-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.12'
+      - run: bun install --frozen-lockfile
+      - name: Check the live payment path without spending anything
+        env:
+          SITE: ${{ github.event_name == 'pull_request' && format('https://deploy-preview-{0}--genesisvault.netlify.app', github.event.number) || 'https://genesisvault.netlify.app' }}
+        run: bun scripts/x402-smoke.mjs "$SITE"

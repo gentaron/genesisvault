@@ -5,7 +5,7 @@ import type { APIContext } from 'astro';
 export const prerender = true;
 
 const FALLBACK_SITE = 'https://genesisvault.netlify.app';
-const STATIC_PATHS = ['', 'about/', 'agents/', 'status/', 'privacy/'];
+const STATIC_PATHS = ['', 'about/', 'agents/', 'status/', 'privacy/', 'x402/'];
 
 export async function GET(context: APIContext): Promise<Response> {
   const base = context.site ?? new URL(FALLBACK_SITE);

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALLOWED_WALLET, buildUnlockCookie } from '../api/_lib/paywall';
 import { httpFacilitator, paymentRequirements, redisLedger, TESTNET } from '../api/_lib/x402';
 import handler from '../api/x402/[product]';
-import { handler as netlify } from '../netlify/functions/reader';
 
 const PAY_TO = `0x${'a'.repeat(40)}`;
 
@@ -50,7 +49,7 @@ describe('/api/x402/[product]', () => {
     const out = await call('research-brief');
     expect(out.status).toBe(451);
     expect(out.body).toMatchObject({
-      blockers: expect.arrayContaining(['operator:work_authorization', 'mainnet_not_implemented']),
+      blockers: expect.arrayContaining(['operator:work_authorization', 'no_sales_region']),
     });
   });
 
@@ -58,9 +57,8 @@ describe('/api/x402/[product]', () => {
     const out = await call('catalog');
     expect(out.status).toBe(200);
     expect(out.body).toMatchObject({
-      network: 'eip155:84532',
       products: expect.arrayContaining([
-        expect.objectContaining({ id: 'testnet-sample', available: true }),
+        expect.objectContaining({ id: 'testnet-sample', testnet: true, available: true }),
         expect.objectContaining({ id: 'research-brief', available: false }),
       ]),
     });
@@ -73,7 +71,6 @@ describe('/api/x402/[product]', () => {
 
   it.each([
     ['停止中', 'X402_MODE', ''],
-    ['本番モードを指定', 'X402_MODE', 'mainnet'],
     ['受取先が無い', 'X402_TESTNET_PAY_TO', ''],
     ['受取先の形が違う', 'X402_TESTNET_PAY_TO', '0x1'],
     ['台帳が無い', 'KV_REST_API_URL', ''],
@@ -82,16 +79,6 @@ describe('/api/x402/[product]', () => {
     const out = await call('testnet-sample');
     expect(out.status).toBe(503);
     expect(out.headers['PAYMENT-REQUIRED']).toBeUndefined();
-  });
-
-  it('Netlify からも同じ受け口に届く', async () => {
-    const out = (await netlify({
-      httpMethod: 'GET',
-      headers: { host: 'example.test' },
-      queryStringParameters: { product: 'testnet-sample' },
-    })) as unknown as { statusCode: number; headers: Record<string, string> };
-    expect(out.statusCode).toBe(402);
-    expect(out.headers['payment-required']).toBeTruthy();
   });
 });
 

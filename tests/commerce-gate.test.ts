@@ -5,7 +5,10 @@ import {
   commerce,
   evaluateProduct,
   isCleared,
+  MIN_AMOUNT,
   OPERATOR_CHECKS,
+  SETTLEMENT_FEE,
+  sellsTo,
 } from '../api/_lib/commerce';
 
 const NOW = Date.parse('2026-12-29T00:00:00Z');
@@ -71,11 +74,26 @@ describe('evaluateProduct', () => {
     });
   });
 
-  it('全部確認済みでも、本番決済が未実装なので販売商品は必ず止まる', () => {
-    expect(evaluateProduct(fullyCleared(), 'brief', NOW)).toEqual({
-      ok: false,
-      blockers: ['mainnet_not_implemented'],
-    });
+  it('全部確認済みで、価格が下限以上のときだけ売れる', () => {
+    expect(evaluateProduct(fullyCleared(), 'brief', NOW)).toEqual({ ok: true, blockers: [] });
+  });
+
+  it.each(['9999', '0', '-1', '0.5', ''])('価格 %s は下限を割るので売らない', (amount) => {
+    const config = fullyCleared();
+    config.products[0].amount = amount;
+    expect(evaluateProduct(config, 'brief', NOW).blockers).toEqual(['product:price_below_floor']);
+  });
+
+  it('下限の価格でも、決済の手数料の10倍を受け取る', () => {
+    expect(MIN_AMOUNT).toBe(SETTLEMENT_FEE * 10n);
+  });
+
+  it('国が分からない、または売り先に無ければ売らない', () => {
+    const config = { ...fullyCleared(), salesRegions: ['JP'] };
+    expect(sellsTo(config, 'jp')).toBe(true);
+    expect(sellsTo(config, 'US')).toBe(false);
+    expect(sellsTo(config, undefined)).toBe(false);
+    expect(sellsTo(commerce, 'JP')).toBe(false);
   });
 
   it('運営側の確認が1つ欠けたら、その名前を理由に出す', () => {
