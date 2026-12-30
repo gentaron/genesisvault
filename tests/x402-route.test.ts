@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALLOWED_WALLET, buildUnlockCookie } from '../api/_lib/paywall';
-import { httpFacilitator, paymentRequirements, redisLedger, TESTNET } from '../api/_lib/x402';
+import { httpFacilitator, paymentRequirements, redisLedger } from '../api/_lib/x402';
+import { X402_ORG } from '../api/_lib/x402-networks';
 import handler from '../api/x402/[product]';
 
 const PAY_TO = `0x${'a'.repeat(40)}`;
@@ -138,7 +139,7 @@ describe('httpFacilitator', () => {
     vi.stubGlobal('fetch', fetchMock);
     await httpFacilitator().verify({ a: 1 }, requirements);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(`${TESTNET.facilitator}/verify`);
+    expect(url).toBe(`${X402_ORG}/verify`);
     expect(JSON.parse(String(init.body))).toEqual({
       x402Version: 2,
       paymentPayload: { a: 1 },
