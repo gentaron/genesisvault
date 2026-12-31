@@ -3114,6 +3114,19 @@
         "AI・テクノロジー": 10,
         "科学・発見": 2
       }
+    },
+    {
+      "slug": "2026-12-31-post-i15bce",
+      "date": "2026-12-31",
+      "theme": "社会・経済",
+      "sceneId": "paper-city",
+      "prompt": "a miniature paper city with tiny windows and a gentle river, soft daylight, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 1,
+        "自己成長": 5,
+        "科学・発見": 2,
+        "社会・経済": 14
+      }
     }
   ]
 }

@@ -3,20 +3,54 @@
   "cards": [
     {
       "paper": {
-        "url": "https://arxiv.org/abs/2608.27443",
-        "title": "Do User-Authored Permission Policies Improve Protection Against AI Agent Overreach?",
-        "abstract": "AI agents are poised to become a primary interface to digital products, acting across email, files, payments, and personal data. People without professional software backgrounds need understandable, reusable ways to control actions across services. We examine a mechanism in which a language model maps actions to plain-language consequence categories with user-authored \"allow\", \"ask\", or \"never\" rules. We ask what is gained and lost when decisions are made in advance as reusable rules rather than separately for each action. We analyzed 113 participants without professional software backgrounds across three conditions: per-action human-in-the-loop approval (HITL), automated per-action model review (AUTO), or user-authored consequence policy (POLICY). Participants judged 2 examples in each of 4 consequence categories; POLICY participants then set one rule per category. All supervised an 18-action simulated day, including 7 overreach actions. POLICY blocked less overreach than HITL (-20.1 percentage points, 95% CI [-32.1, -8.1]) and AUTO (-14.5 points, 95% CI [-25.8, -3.2]). POLICY lowered runtime prompts from 18.0 to 10.9, but total intervention time was not reliably lower when rule setup was included. Exploratory analysis showed that participants chose \"ask\" for 114 of 140 POLICY rules, returning most overreach actions to runtime. Of the 148 overreach actions executed in POLICY, 133 followed human approval and 15 ran automatically under \"allow\" rules. Across all 7 overreach actions, POLICY had the highest approval rate. Counterintuitively, user-authored rules did not by themselves provide stronger protection: many actions outside users' original requests went through after users approved them. These results reveal a gap between preference and commitment: repeatedly choosing \"ask\" preserves case-by-case choice but prevents a standing policy from settling decisions in advance.",
-        "published": "2026-08-27",
+        "url": "https://arxiv.org/abs/2510.22294",
+        "title": "There's Nothing in the Air",
+        "abstract": "Why do wages grow faster in bigger cities? We use French administrative data to decompose the urban wage growth premium and find that the answer has surprisingly little to do with cities themselves. While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers. We also document significantly higher job-to-job transition rates in larger cities, suggesting workers climb the job ladder faster. Most strikingly, when we focus on workers who remain in the same job -- eliminating the job ladder mechanism -- the urban wage growth premium falls by 94.1% after accounting for firms and coworkers. The residual effect is statistically indistinguishable from zero. These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility.",
+        "published": "2025-10-25",
+        "theme": "社会・経済"
+      },
+      "who": "フランスの行政データを使って都市の賃金上昇を調べた研究",
+      "belief": "大都市のほうが賃金が早く上がるのは、都市そのものが人を育てるからだと思いがち",
+      "finding": "企業や同僚の顔ぶれをそろえて比べると、大都市ボーナスの80%は消えてしまう。さらに同じ職場で働き続けた人に絞ると、都市による賃金上昇の差は94.1%も減り、ほとんどゼロになった。",
+      "why": "都市が人を成長させているのではなく、いい企業や優秀な人が集まっていることや、転職の多さが賃金の上昇を生んでいるから。",
+      "use": "年収を上げたければ、都市に住むことよりも、給料のいい会社や成長できる同僚がいる環境を選ぶ。",
+      "limit": "フランスの行政データに基づくため、他国でも同じとは限らない",
+      "quote": "While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers.",
+      "whyQuote": "These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.48809",
+        "title": "Can the Confidence of a Small Model Be Trusted? Comparing Confidence Estimators for Closed-Book QA",
+        "abstract": "Small open language models are increasingly used on laptops and smartphones, where there is often no larger model or search engine to verify an answer, so knowing when to trust one is important. This study determines whether the confidence that a small model reports, or that can be calculated from it, is informative enough to separate correct closed-book answers from incorrect ones. It uses three sizes of Qwen3.5 (2B, 4B, 9B), run locally, and 952 held-out TriviaQA questions. Verbalized confidence, the baseline, was compared with two token-probability scores and with sampling agreement across ten samples using exact-string, whole-word containment, and Natural Language Inference (NLI) matching, along with Platt scaling, isotonic regression, and a logistic-regression combiner. Verbalized confidence was nearly uninformative, because the models answered \"95\" or \"100\" on almost every question. Expected Calibration Error (ECE) ranged from 0.37 to 0.68 and the area under the ROC curve (AUROC) was only 0.59 to 0.67. Sequence probability and sampling agreement were far better calibrated, with ECE of about 0.04 to 0.10 and AUROC of about 0.82 to 0.89 at every model size. Accepting only the most confident half of the answers raised 4B accuracy from 46.7% to between 76.7% and 77.9%, and 9B accuracy from 60.3% to between 86.8% and 91.2% depending on the score. NLI-based matching repaired the surface-form failures of exact matching; however, it was not significantly better than whole-word containment, which needs no extra model. Recalibration largely fixed the calibration error of verbalized confidence but not its ranking. Platt scaling made the already well-calibrated agreement scores worse, while isotonic regression was roughly neutral for them. Sampling agreement with whole-word containment produced the lowest raw ECE at every model size, at no extra cost, which makes it the recommended default.",
+        "published": "2026-12-30",
         "theme": "AI・テクノロジー"
       },
-      "who": "ソフト開発の専門知識がない113人が、3つの異なる方法を使って18アクションのシミュレーション日を管理した。",
-      "belief": "AIエージェントの操作権限を自分であらかじめルールとして決めておけば、不適切な実行をしっかり防げると思いがち。",
-      "finding": "自分で決めたルールでは、人間のその場での承認やAIの自動審査に比べて、不適切な操作をブロックできた割合が最大で約20ポイントも低かった。多くの人がルールの設定時に「聞いてほしい」を選びすぎたため、結局その都度の判断に戻ってしまった。",
-      "why": "事前の好みと実際のコミットメントの間にギャップがあり、ユーザーが自分で承認した後に、元の要求の範囲外にある多くの行動が実行されてしまったから。",
-      "use": "AIに「毎回確認する」というルールを安易に設定せず、自動化できる部分はAIに任せるか、事前のルール設定だけに頼らない運用に変える。",
-      "limit": "113人の参加者による18アクションのシミュレーション環境での実験であること。",
-      "quote": "POLICY blocked less overreach than HITL (-20.1 percentage points, 95% CI [-32.1, -8.1]) and AUTO (-14.5 points, 95% CI [-25.8, -3.2]).",
-      "whyQuote": "Counterintuitively, user-authored rules did not by themselves provide stronger protection: many actions outside users' original requests went through after users approved them."
+      "who": "952問の質問を使い、小型のAIモデルの自信の度合いを調べた研究",
+      "belief": "AIが「自信がある」と言った答えは、そのまま信じていいと思いがち",
+      "finding": "AIが言葉で答える「自信度」はほとんど役に立たず、どの質問にも「95点」や「100点」と答えてしまう。しかし、AIが文字を出力する確率や答えの一致度を使うと、正解と不正解をきれいに見分けられるようになった。",
+      "why": "理由は要旨では示されていない。",
+      "use": "AIを使うときは「自信があるか」と言葉で尋ねるのではなく、複数の答えを出させて一致しているかを確認する。",
+      "limit": "検証したのはQwen3.5の3つのサイズと特定の質問セットのみである",
+      "quote": "Verbalized confidence was nearly uninformative, because the models answered \"95\" or \"100\" on almost every question.",
+      "whyQuote": ""
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2512.22818",
+        "title": "Salary Matching and Pay Cut Reduction for Job Seekers with Loss Aversion",
+        "abstract": "This paper examines how loss aversion affects wages offered by employers and accepted by job seekers. I introduce a behavioral search model with monopsonistic firms making wage offers to job seekers who experience steeper disutility from pay cuts than utility from equivalent pay raises. Employers strategically reduce pay cuts to avoid offer rejections, and they exactly match offers to current salaries due to corner solutions. Loss aversion makes three predictions on the distribution of salary growth for job switchers, which I empirically test and confirm with administrative data in Korea. First, excess mass at zero wage growth is 8.5 times larger than what is expected without loss aversion. Second, the density immediately above zero is 8.8% larger than the density immediately below it. Third, the slope of the density below zero is 6.5 times steeper than the slope above it. When estimating model parameters with minimum distance on salary growth bins, incorporating loss aversion substantially improves model fit, and the marginal value of additional pay is 12% higher for pay cuts than pay raises in the primary specification. For a hypothetical hiring subsidy that raises the value of labor to employers by half of a standard deviation, incorporating loss aversion lowers its pass-through to wages by 18% (relative to a standard model) due to higher elasticity for pay cuts and salary matches that constrain subsidized wage offers. Somewhat surprisingly, salary history bans do not mitigate these effects as long as employers can imperfectly observe current salaries with noise.",
+        "published": "2025-12-28",
+        "theme": "社会・経済"
+      },
+      "who": "韓国の行政データを使って給料の変化と転職者の動きを調べた研究",
+      "belief": "会社が変わるとき、給料は上がりも下がりも滑らかにバラついていると思いがち",
+      "finding": "給料がまったく変わらなかった人の割合は、予想される数の8.5倍も多かった。また、給料が下がることに対する嫌がり方が強いため、企業はオファーを工夫して賃下げを減らしている。",
+      "why": "人は給料が下がる痛みを、同じだけ上がったときの喜びよりも強く感じるため、企業がオファーの出し方を調整するから。",
+      "use": "転職や給料交渉の際、企業は従業員の「損したくない」という心理に合わせてオファーを調整することを理解しておく。",
+      "limit": "韓国の行政データに基づくモデル分析である",
+      "quote": "First, excess mass at zero wage growth is 8.5 times larger than what is expected without loss aversion.",
+      "whyQuote": "Employers strategically reduce pay cuts to avoid offer rejections, and they exactly match offers to current salaries due to corner solutions."
     },
     {
       "paper": {
