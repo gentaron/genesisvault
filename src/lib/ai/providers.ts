@@ -10,9 +10,8 @@
  * This module only turns that declaration into SDK model instances.
  * Adding or reordering a provider is a JSON edit, not a code change.
  *
- * Chain order (as configured today):
- *   gemini-2.5-flash-lite → gemini-2.5-flash → Groq Llama 3.3 70B
- *   → Cerebras Llama 3.3 70B → OpenRouter free (multi-model) → HuggingFace
+ * Models retire without warning, so `scripts/check-models.mjs` calls every
+ * configured model for real, weekly and on each config change.
  *
  * The OpenRouter tier fans out across several free-tier models instead of
  * a single one, so a single model being deprecated, renamed, or rate-limited
@@ -65,14 +64,6 @@ const SDK_CLIENTS: Record<ProviderDef['sdk'], (apiKey: string) => ModelClient> =
   cerebras: (apiKey) => createCerebras({ apiKey }),
   openrouter: (apiKey) => createOpenRouter({ apiKey }),
   huggingface: (apiKey) => createHuggingFace({ apiKey }),
-  // GitHub Models: OpenAI 互換の推論口。Actions の GITHUB_TOKEN（models: read）で
-  // そのまま呼べる無料枠なので、登録する鍵が1本も増えない。
-  'github-models': (apiKey) =>
-    createOpenAICompatible({
-      name: 'github-models',
-      apiKey,
-      baseURL: process.env.GITHUB_MODELS_BASE_URL ?? 'https://models.github.ai/inference',
-    }),
   // Workers AI: OpenAI 互換口。無料枠（1日 10,000 Neurons）は既定では Jev の選定に
   // 回すので chain には載せていないが、載せたくなったら JSON の追記だけで済む。
   'workers-ai': (apiKey) =>

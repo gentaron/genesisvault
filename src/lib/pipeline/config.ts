@@ -52,7 +52,6 @@ export const ProviderDefSchema = z.object({
     'openrouter',
     'huggingface',
     'typesafe',
-    'github-models',
     'workers-ai',
   ]),
   model: z.string().min(1),

@@ -314,9 +314,9 @@ describe('Phase λ — Enclosure: judge independence', () => {
 
 describe('Phase λ — Enclosure: judge provider ordering', () => {
   const chain = [
-    { name: 'groq-llama-3.3-70b', model: {} as never, rpm: 30, rpd: 100 },
-    { name: 'gemini-2.5-flash-lite', model: {} as never, rpm: 15, rpd: 100 },
-    { name: 'gemini-2.5-flash', model: {} as never, rpm: 10, rpd: 100 },
+    { name: 'groq-gpt-oss-120b', model: {} as never, rpm: 30, rpd: 100 },
+    { name: 'gemini-3.5-flash-lite', model: {} as never, rpm: 15, rpd: 100 },
+    { name: 'gemini-3.8-flash', model: {} as never, rpm: 10, rpd: 100 },
   ];
 
   it('puts the configured judge models first', () => {
@@ -336,6 +336,6 @@ describe('Phase λ — Enclosure: judge provider ordering', () => {
 
   it('degrades gracefully when a preferred judge model is absent', () => {
     const partial = [chain[0]];
-    expect(orderJudgeProviders(partial).map((p) => p.name)).toEqual(['groq-llama-3.3-70b']);
+    expect(orderJudgeProviders(partial).map((p) => p.name)).toEqual(['groq-gpt-oss-120b']);
   });
 });

@@ -83,7 +83,6 @@
                   "openrouter",
                   "huggingface",
                   "typesafe",
-                  "github-models",
                   "workers-ai"
                 ]
               },
