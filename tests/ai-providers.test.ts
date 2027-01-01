@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ═══════════════════════════════════════════════════════════════
 // AI Providers — buildProviderChain
@@ -31,35 +31,19 @@ describe('AI Providers — buildProviderChain', () => {
     process.env.GEMINI_API_KEY = 'test-gemini-key';
     const { buildProviderChain } = await import('../src/lib/ai/providers');
     const chain = buildProviderChain();
-    expect(chain).toHaveLength(2);
-    expect(chain[0].name).toBe('gemini-2.5-flash-lite');
-    expect(chain[1].name).toBe('gemini-2.5-flash');
-    expect(chain[0].rpm).toBe(15);
-    expect(chain[1].rpm).toBe(10);
-  });
-
-  it('includes the GitHub Models free tier when GITHUB_TOKEN is set', async () => {
-    process.env.GITHUB_TOKEN = 'test-gh-token';
-    const { buildProviderChain } = await import('../src/lib/ai/providers');
-    const chain = buildProviderChain();
-    expect(chain.map((p) => p.name)).toEqual(['github-models-gpt-4.1', 'github-models-gpt-4.1-mini']);
+    expect(chain.map((p) => p.name)).toEqual([
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-2.5-flash-lite',
+    ]);
   });
 
   it('includes Groq provider when GROQ_API_KEY is set', async () => {
     process.env.GROQ_API_KEY = 'test-groq-key';
     const { buildProviderChain } = await import('../src/lib/ai/providers');
     const chain = buildProviderChain();
-    expect(chain).toHaveLength(1);
-    expect(chain[0].name).toBe('groq-llama-3.3-70b');
+    expect(chain.map((p) => p.name)).toEqual(['groq-gpt-oss-120b', 'groq-qwen3.8-27b']);
     expect(chain[0].rpm).toBe(30);
-  });
-
-  it('includes Cerebras provider when CEREBRAS_API_KEY is set', async () => {
-    process.env.CEREBRAS_API_KEY = 'test-cerebras-key';
-    const { buildProviderChain } = await import('../src/lib/ai/providers');
-    const chain = buildProviderChain();
-    expect(chain).toHaveLength(1);
-    expect(chain[0].name).toBe('cerebras-llama-3.3-70b');
   });
 
   it('includes multiple OpenRouter free-tier models when OPENROUTER_API_KEY is set', async () => {
@@ -67,8 +51,21 @@ describe('AI Providers — buildProviderChain', () => {
     const { buildProviderChain, OPENROUTER_FREE_MODELS } = await import('../src/lib/ai/providers');
     const chain = buildProviderChain();
     expect(chain).toHaveLength(OPENROUTER_FREE_MODELS.length);
-    expect(chain[0].name).toBe('openrouter-llama');
-    expect(chain.map(c => c.name)).toEqual(OPENROUTER_FREE_MODELS.map(m => m.name));
+    expect(chain[0].name).toBe('openrouter-nemotron-3-ultra');
+    expect(chain.map((c) => c.name)).toEqual(OPENROUTER_FREE_MODELS.map((m) => m.name));
+  });
+
+  it('only builds models the installed AI SDK can call (spec v2)', async () => {
+    // v3 のモデルは、呼ぶ前に "Unsupported model version" で落ちる。予備が黙って死ぬ（LM-029）
+    for (const k of ['GEMINI', 'GROQ', 'OPENROUTER']) process.env[`${k}_API_KEY`] = 'key';
+    process.env.HF_TOKEN = 'key';
+    const { buildProviderChain } = await import('../src/lib/ai/providers');
+    for (const p of buildProviderChain()) {
+      expect([p.name, (p.model as { specificationVersion: string }).specificationVersion]).toEqual([
+        p.name,
+        'v2',
+      ]);
+    }
   });
 
   it('includes HuggingFace provider when HF_TOKEN is set', async () => {
@@ -87,14 +84,15 @@ describe('AI Providers — buildProviderChain', () => {
     process.env.HF_TOKEN = 'key';
     const { buildProviderChain, OPENROUTER_FREE_MODELS } = await import('../src/lib/ai/providers');
     const chain = buildProviderChain();
-    expect(chain).toHaveLength(4 + OPENROUTER_FREE_MODELS.length + 1);
-    expect(chain[0].name).toBe('gemini-2.5-flash-lite');
-    expect(chain[1].name).toBe('gemini-2.5-flash');
-    expect(chain[2].name).toBe('groq-llama-3.3-70b');
-    expect(chain[3].name).toBe('cerebras-llama-3.3-70b');
-    for (let i = 0; i < OPENROUTER_FREE_MODELS.length; i++) {
-      expect(chain[4 + i].name).toBe(OPENROUTER_FREE_MODELS[i].name);
-    }
+    expect(chain.map((p) => p.name)).toEqual([
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-2.5-flash-lite',
+      'groq-gpt-oss-120b',
+      'groq-qwen3.8-27b',
+      ...OPENROUTER_FREE_MODELS.map((m) => m.name),
+      'huggingface',
+    ]);
     expect(chain[chain.length - 1].name).toBe('huggingface');
   });
 
