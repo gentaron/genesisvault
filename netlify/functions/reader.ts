@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import article from '../../api/article/[slug]';
 import unlock from '../../api/unlock';
-import x402 from '../../api/x402/[product]';
 
 interface Event {
   httpMethod: string;
@@ -38,22 +37,21 @@ export async function handler(event: Event) {
     send,
   };
   // 転送で届くのは元のパス。netlify.toml の転送先に書いた ?article= は関数まで来ない（LM-027）
-  const target = event.path?.match(/^\/api\/(article|x402)\/([^/]+)\/?$/);
+  const target = event.path?.match(/^\/api\/article\/([^/]+)\/?$/);
   let name: string | undefined;
   try {
-    name = target ? decodeURIComponent(target[2]) : undefined;
+    name = target ? decodeURIComponent(target[1]) : undefined;
   } catch {
     return response.status(400).json({ error: 'Invalid path' });
   }
-  const slug = target?.[1] === 'article' ? name : event.queryStringParameters?.article;
-  const product = target?.[1] === 'x402' ? name : event.queryStringParameters?.product;
+  const slug = name ?? event.queryStringParameters?.article;
   let body = {};
   try {
     body = JSON.parse(event.body || '{}');
   } catch {
     return response.status(400).json({ error: 'Invalid JSON' });
   }
-  const req = { method: event.httpMethod, headers: event.headers, query: { slug, product }, body };
-  const route = product ? x402 : slug ? article : unlock;
+  const req = { method: event.httpMethod, headers: event.headers, query: { slug }, body };
+  const route = slug ? article : unlock;
   return route(req as unknown as VercelRequest, response as unknown as VercelResponse);
 }

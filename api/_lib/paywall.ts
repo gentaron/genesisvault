@@ -30,8 +30,7 @@ export function isAllowedWallet(wallet: string): boolean {
 }
 export const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'.toLowerCase();
 export const PRICE_USDC = 3000000n; // 3 USDC with 6 decimals
-export const TRANSFER_TOPIC =
-  '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+export const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
 const COOKIE_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 

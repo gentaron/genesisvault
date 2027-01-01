@@ -5,7 +5,7 @@
 このリポジトリで「なぜそうなっているか」を探すときの入口。
 設計判断は ADR、壊れたときの手順は Runbook にある。
 
-## ADR — 設計判断の記録（26件）
+## ADR — 設計判断の記録（30件）
 
 不可逆な決定と、その理由。新しい ADR は次の番号を使うこと（番号の重複は `bun run verify` で失敗する）。
 
@@ -34,9 +34,13 @@
 | 0021 | [ADR-0021: 挿絵（決定論 SVG + FLUX.1 schnell）と Magic Move（View Transitions）](../adr/0021-cover-art-and-magic-move.md) | — | — |
 | 0022 | [ADR-0022: サイト内アクセスカウンタ — KV への INCR をブラウザから叩く](../adr/0022-access-counter.md) | Accepted | 2026-08-18 |
 | 0023 | [ADR-0023: 判断AI v2 — 記号審査 + 陪審（PoLL）+ 双対質問](../adr/0023-judge-ai-v2-jury.md) | Accepted | 2026-11-23 |
-| 0024 | [ADR-0024: 本番の暗号資産販売を閉じ、x402 はテストネット専用で作る](../adr/0024-commerce-gate-and-testnet-x402.md) | Accepted | 2026-12-29 |
+| 0024 | [ADR-0024: 本番の暗号資産販売を閉じ、x402 はテストネット専用で作る](../adr/0024-commerce-gate-and-testnet-x402.md) | Accepted（Decision 3 は ADR-0027 で置き換え） | 2026-12-29 |
 | 0025 | [ADR-0025: 全記事を無料で公開する](../adr/0025-all-articles-free.md) | Accepted | 2026-12-29 |
 | 0026 | [ADR-0026: 感想のエッセイをやめ、「なるほど」のある発見の記事にする](../adr/0026-discovery-articles.md) | Accepted | 2026-12-29 |
+| 0027 | [ADR-0027: x402 をテスト公開し、本番の受け口は台帳の内側に作る](../adr/0027-x402-live-path.md) | Accepted（Decision 1 の公開は ADR-0028 で取り消し） | 2026-12-30 |
+| 0028 | [ADR-0028: x402 を一般公開しない](../adr/0028-x402-closed.md) | Accepted | 2026-12-30 |
+| 0029 | [ADR-0029: x402 を Solana と複数の EVM チェーンに対応させる](../adr/0029-x402-solana-and-more-chains.md) | Accepted | 2026-12-30 |
+| 0030 | [ADR-0030: x402 に注文の番号（payment-identifier）を足し、二重の支払いを防ぐ](../adr/0030-x402-payment-identifier.md) | Accepted | 2026-12-30 |
 
 ## Runbook — 手順書（10件）
 
@@ -53,7 +57,7 @@
 | [Testing Runbook](../runbooks/testing.md) | — |
 | [Runbook: 記事 → Linear → 動画](../runbooks/video-brief.md) | — |
 | [Wallet Runbook — Phase epsilon](../runbooks/wallet.md) | — |
-| [x402 Runbook（テストネット専用）](../runbooks/x402.md) | — |
+| [x402 Runbook](../runbooks/x402.md) | — |
 
 ## その他の記憶
 

@@ -122,6 +122,15 @@ export const commerce: CommerceConfig = {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * 1件の最低価格（0.01 USDC）。本番の決済代行は月1,000件を超えると1件 0.001 USDC なので、
+ * 最安の商品でも手数料の10倍を受け取る。商品は作り置きだけで、買われるたびの計算費は無い。
+ */
+export const SETTLEMENT_FEE = 1_000n;
+export const MIN_AMOUNT = 10_000n;
+
+export const productAmount = (amount: string) => (/^\d{1,18}$/.test(amount) ? BigInt(amount) : 0n);
+
 function parseDay(value: string | null): number {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : Number.NaN;
 }
@@ -160,10 +169,13 @@ export function evaluateProduct(
     if (!isCleared(clearance, now)) blockers.push(`product:${id}`);
   }
   if (config.salesRegions.length === 0) blockers.push('no_sales_region');
-  // x402.ts はテストネットしか知らない。台帳がすべて埋まっても、本番の決済を
-  // 別の変更として作り、審査するまでは売れない。
-  blockers.push('mainnet_not_implemented');
-  return { ok: false, blockers };
+  if (productAmount(product.amount) < MIN_AMOUNT) blockers.push('product:price_below_floor');
+  return { ok: blockers.length === 0, blockers };
+}
+
+/** 買い手の国に売ってよいか。国が分からなければ売らない */
+export function sellsTo(config: CommerceConfig, country: string | undefined): boolean {
+  return Boolean(country) && config.salesRegions.includes(String(country).toUpperCase());
 }
 
 /** 鍵なしで読める記事か。index は新しい順（0 が最新）。画面と API の両方がこれで決める。 */

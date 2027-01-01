@@ -10,9 +10,8 @@
  * This module only turns that declaration into SDK model instances.
  * Adding or reordering a provider is a JSON edit, not a code change.
  *
- * Chain order (as configured today):
- *   gemini-2.5-flash-lite → gemini-2.5-flash → Groq Llama 3.3 70B
- *   → Cerebras Llama 3.3 70B → OpenRouter free (multi-model) → HuggingFace
+ * Models retire without warning, so `scripts/check-models.mjs` calls every
+ * configured model for real, weekly and on each config change.
  *
  * The OpenRouter tier fans out across several free-tier models instead of
  * a single one, so a single model being deprecated, renamed, or rate-limited
@@ -20,12 +19,9 @@
  * ADR-0010 (provider diversification).
  */
 
-import { createCerebras } from '@ai-sdk/cerebras';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
-import { createHuggingFace } from '@ai-sdk/huggingface';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import type { LanguageModel } from 'ai';
 import type { ProviderDef } from '../pipeline/config.js';
 import { PIPELINE_CONFIG } from '../pipeline/config.js';
@@ -62,16 +58,27 @@ type ModelClient = (model: string) => LanguageModel;
 const SDK_CLIENTS: Record<ProviderDef['sdk'], (apiKey: string) => ModelClient> = {
   google: (apiKey) => createGoogleGenerativeAI({ apiKey }),
   groq: (apiKey) => createGroq({ apiKey }),
-  cerebras: (apiKey) => createCerebras({ apiKey }),
-  openrouter: (apiKey) => createOpenRouter({ apiKey }),
-  huggingface: (apiKey) => createHuggingFace({ apiKey }),
-  // GitHub Models: OpenAI 互換の推論口。Actions の GITHUB_TOKEN（models: read）で
-  // そのまま呼べる無料枠なので、登録する鍵が1本も増えない。
-  'github-models': (apiKey) =>
+  // Cerebras・OpenRouter・Hugging Face の専用パッケージは仕様 v3 で、AI SDK 5（v2）では呼ぶ前に落ちる（LM-029）。共通の口で呼ぶ。
+  cerebras: (apiKey) =>
     createOpenAICompatible({
-      name: 'github-models',
+      name: 'cerebras',
       apiKey,
-      baseURL: process.env.GITHUB_MODELS_BASE_URL ?? 'https://models.github.ai/inference',
+      baseURL: 'https://api.cerebras.ai/v1',
+      supportsStructuredOutputs: true,
+    }),
+  openrouter: (apiKey) =>
+    createOpenAICompatible({
+      name: 'openrouter',
+      apiKey,
+      baseURL: 'https://openrouter.ai/api/v1',
+      supportsStructuredOutputs: true,
+    }),
+  huggingface: (apiKey) =>
+    createOpenAICompatible({
+      name: 'huggingface',
+      apiKey,
+      baseURL: 'https://router.huggingface.co/v1',
+      supportsStructuredOutputs: true,
     }),
   // Workers AI: OpenAI 互換口。無料枠（1日 10,000 Neurons）は既定では Jev の選定に
   // 回すので chain には載せていないが、載せたくなったら JSON の追記だけで済む。

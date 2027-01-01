@@ -846,7 +846,7 @@ async function main() {
       titleRetries++;
     } while (titleFeedback && titleRetries < TITLE_GUARD_CONFIG.maxRetries);
     if (titleFeedback) {
-      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-029）。
+      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-030）。
       // 書かずに終わる日を作らないため。救った見出しも同じ checkTitle を全部通している。
       const salvaged = salvageTitle(triedTitles, t => t.length <= 50 && !checkTitle(t, { quiet: true }));
       if (!salvaged) {
@@ -1038,7 +1038,7 @@ async function main() {
     if (facts?.length) firstIssues.push('facts');
     // 発見の記事は、資料との食い違いを直しきるまで3回まで。
     // ほかは maxRewrites 回まで。1回で諦めると「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17）。
-    // 合格の基準と veto は変えない（LM-029）。
+    // 合格の基準と veto は変えない（LM-030）。
     const maxRewrites = card ? 3 : CLEF_REVIEW_CONFIG.maxRewrites;
     for (let n = 0; n < maxRewrites && needsRewrite(verdict, firstIssues); n++) {
       console.warn(`   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します（${n + 1}/${maxRewrites}）`);

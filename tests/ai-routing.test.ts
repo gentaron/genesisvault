@@ -13,10 +13,10 @@ function fakeChain(names: string[]): ProviderEntry[] {
 }
 
 const FULL_CHAIN = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash',
-  'groq-llama-3.3-70b',
-  'cerebras-llama-3.3-70b',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'groq-gpt-oss-120b',
+  'groq-qwen3.8-27b',
   'openrouter-free',
   'huggingface',
 ];
@@ -30,7 +30,7 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
     });
 
     it('gives the Writer (VE-002) the strongest Gemini model first', () => {
-      expect(AGENT_ROUTES['VE-002'].preferredProviders[0]).toBe('gemini-2.5-flash');
+      expect(AGENT_ROUTES['VE-002'].preferredProviders[0]).toBe('gemini-3.8-flash');
       expect(AGENT_ROUTES['VE-002'].tier).toBe('heavy');
     });
 
@@ -40,7 +40,7 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
     });
 
     it('never gives the reviewer a weaker model than the writer', () => {
-      // Phase λ. The pipeline previously ran the writer on gemini-2.5-flash
+      // Phase λ. The pipeline previously ran the writer on gemini-3.8-flash
       // and the editor on flash-lite — the good model on the author, the
       // cheap one on the check. That is backwards: a sloppy draft gets
       // returned by a strict reviewer, but a lenient reviewer ships sloppy
@@ -56,9 +56,9 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
     });
 
     it('routes light agents away from the heavy Gemini model', () => {
-      // Nova and Chloe should not burn gemini-2.5-flash quota first
-      expect(AGENT_ROUTES['VE-005'].preferredProviders[0]).not.toBe('gemini-2.5-flash');
-      expect(AGENT_ROUTES['VE-003'].preferredProviders[0]).not.toBe('gemini-2.5-flash');
+      // Nova and Chloe should not burn gemini-3.8-flash quota first
+      expect(AGENT_ROUTES['VE-005'].preferredProviders[0]).not.toBe('gemini-3.8-flash');
+      expect(AGENT_ROUTES['VE-003'].preferredProviders[0]).not.toBe('gemini-3.8-flash');
     });
 
     it('keeps token budgets small for light agents', () => {
@@ -82,9 +82,9 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
       const chain = fakeChain(FULL_CHAIN);
       const ordered = orderProvidersForAgent(chain, 'VE-005');
       expect(ordered.map((p) => p.name).slice(0, 3)).toEqual([
-        'groq-llama-3.3-70b',
-        'cerebras-llama-3.3-70b',
-        'gemini-2.5-flash-lite',
+        'groq-gpt-oss-120b',
+        'groq-qwen3.8-27b',
+        'gemini-3.5-flash-lite',
       ]);
     });
 
@@ -92,7 +92,7 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
       const chain = fakeChain(FULL_CHAIN);
       const ordered = orderProvidersForAgent(chain, 'VE-005');
       expect(ordered.map((p) => p.name).slice(3)).toEqual([
-        'gemini-2.5-flash',
+        'gemini-3.8-flash',
         'openrouter-free',
         'huggingface',
       ]);
@@ -109,9 +109,9 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
 
     it('skips preferred providers whose keys are not set (absent from chain)', () => {
       // Only Gemini keys set — Groq/Cerebras absent
-      const chain = fakeChain(['gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+      const chain = fakeChain(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
       const ordered = orderProvidersForAgent(chain, 'VE-005');
-      expect(ordered.map((p) => p.name)).toEqual(['gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+      expect(ordered.map((p) => p.name)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
     });
 
     it('returns the chain unchanged for unknown agents', () => {

@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "cards": [
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2510.22294",
+        "title": "There's Nothing in the Air",
+        "abstract": "Why do wages grow faster in bigger cities? We use French administrative data to decompose the urban wage growth premium and find that the answer has surprisingly little to do with cities themselves. While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers. We also document significantly higher job-to-job transition rates in larger cities, suggesting workers climb the job ladder faster. Most strikingly, when we focus on workers who remain in the same job -- eliminating the job ladder mechanism -- the urban wage growth premium falls by 94.1% after accounting for firms and coworkers. The residual effect is statistically indistinguishable from zero. These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility.",
+        "published": "2025-10-25",
+        "theme": "社会・経済"
+      },
+      "who": "フランスの行政データを使って都市の賃金上昇を調べた研究",
+      "belief": "大都市のほうが賃金が早く上がるのは、都市そのものが人を育てるからだと思いがち",
+      "finding": "企業や同僚の顔ぶれをそろえて比べると、大都市ボーナスの80%は消えてしまう。さらに同じ職場で働き続けた人に絞ると、都市による賃金上昇の差は94.1%も減り、ほとんどゼロになった。",
+      "why": "都市が人を成長させているのではなく、いい企業や優秀な人が集まっていることや、転職の多さが賃金の上昇を生んでいるから。",
+      "use": "年収を上げたければ、都市に住むことよりも、給料のいい会社や成長できる同僚がいる環境を選ぶ。",
+      "limit": "フランスの行政データに基づくため、他国でも同じとは限らない",
+      "quote": "While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers.",
+      "whyQuote": "These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.48809",
+        "title": "Can the Confidence of a Small Model Be Trusted? Comparing Confidence Estimators for Closed-Book QA",
+        "abstract": "Small open language models are increasingly used on laptops and smartphones, where there is often no larger model or search engine to verify an answer, so knowing when to trust one is important. This study determines whether the confidence that a small model reports, or that can be calculated from it, is informative enough to separate correct closed-book answers from incorrect ones. It uses three sizes of Qwen3.5 (2B, 4B, 9B), run locally, and 952 held-out TriviaQA questions. Verbalized confidence, the baseline, was compared with two token-probability scores and with sampling agreement across ten samples using exact-string, whole-word containment, and Natural Language Inference (NLI) matching, along with Platt scaling, isotonic regression, and a logistic-regression combiner. Verbalized confidence was nearly uninformative, because the models answered \"95\" or \"100\" on almost every question. Expected Calibration Error (ECE) ranged from 0.37 to 0.68 and the area under the ROC curve (AUROC) was only 0.59 to 0.67. Sequence probability and sampling agreement were far better calibrated, with ECE of about 0.04 to 0.10 and AUROC of about 0.82 to 0.89 at every model size. Accepting only the most confident half of the answers raised 4B accuracy from 46.7% to between 76.7% and 77.9%, and 9B accuracy from 60.3% to between 86.8% and 91.2% depending on the score. NLI-based matching repaired the surface-form failures of exact matching; however, it was not significantly better than whole-word containment, which needs no extra model. Recalibration largely fixed the calibration error of verbalized confidence but not its ranking. Platt scaling made the already well-calibrated agreement scores worse, while isotonic regression was roughly neutral for them. Sampling agreement with whole-word containment produced the lowest raw ECE at every model size, at no extra cost, which makes it the recommended default.",
+        "published": "2026-12-30",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "952問の質問を使い、小型のAIモデルの自信の度合いを調べた研究",
+      "belief": "AIが「自信がある」と言った答えは、そのまま信じていいと思いがち",
+      "finding": "AIが言葉で答える「自信度」はほとんど役に立たず、どの質問にも「95点」や「100点」と答えてしまう。しかし、AIが文字を出力する確率や答えの一致度を使うと、正解と不正解をきれいに見分けられるようになった。",
+      "why": "理由は要旨では示されていない。",
+      "use": "AIを使うときは「自信があるか」と言葉で尋ねるのではなく、複数の答えを出させて一致しているかを確認する。",
+      "limit": "検証したのはQwen3.5の3つのサイズと特定の質問セットのみである",
+      "quote": "Verbalized confidence was nearly uninformative, because the models answered \"95\" or \"100\" on almost every question.",
+      "whyQuote": ""
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2512.22818",
+        "title": "Salary Matching and Pay Cut Reduction for Job Seekers with Loss Aversion",
+        "abstract": "This paper examines how loss aversion affects wages offered by employers and accepted by job seekers. I introduce a behavioral search model with monopsonistic firms making wage offers to job seekers who experience steeper disutility from pay cuts than utility from equivalent pay raises. Employers strategically reduce pay cuts to avoid offer rejections, and they exactly match offers to current salaries due to corner solutions. Loss aversion makes three predictions on the distribution of salary growth for job switchers, which I empirically test and confirm with administrative data in Korea. First, excess mass at zero wage growth is 8.5 times larger than what is expected without loss aversion. Second, the density immediately above zero is 8.8% larger than the density immediately below it. Third, the slope of the density below zero is 6.5 times steeper than the slope above it. When estimating model parameters with minimum distance on salary growth bins, incorporating loss aversion substantially improves model fit, and the marginal value of additional pay is 12% higher for pay cuts than pay raises in the primary specification. For a hypothetical hiring subsidy that raises the value of labor to employers by half of a standard deviation, incorporating loss aversion lowers its pass-through to wages by 18% (relative to a standard model) due to higher elasticity for pay cuts and salary matches that constrain subsidized wage offers. Somewhat surprisingly, salary history bans do not mitigate these effects as long as employers can imperfectly observe current salaries with noise.",
+        "published": "2025-12-28",
+        "theme": "社会・経済"
+      },
+      "who": "韓国の行政データを使って給料の変化と転職者の動きを調べた研究",
+      "belief": "会社が変わるとき、給料は上がりも下がりも滑らかにバラついていると思いがち",
+      "finding": "給料がまったく変わらなかった人の割合は、予想される数の8.5倍も多かった。また、給料が下がることに対する嫌がり方が強いため、企業はオファーを工夫して賃下げを減らしている。",
+      "why": "人は給料が下がる痛みを、同じだけ上がったときの喜びよりも強く感じるため、企業がオファーの出し方を調整するから。",
+      "use": "転職や給料交渉の際、企業は従業員の「損したくない」という心理に合わせてオファーを調整することを理解しておく。",
+      "limit": "韓国の行政データに基づくモデル分析である",
+      "quote": "First, excess mass at zero wage growth is 8.5 times larger than what is expected without loss aversion.",
+      "whyQuote": "Employers strategically reduce pay cuts to avoid offer rejections, and they exactly match offers to current salaries due to corner solutions."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.38654",
+        "title": "Replications and specification range analyses with selectively blinded AI agents",
+        "abstract": "Published scientific findings often reflect one of many defensible ways to analyse the same data. Reanalyses typically reveal the original findings to analysts, potentially influencing their analytical choices. Here we use AI agents to reanalyse 166 studies in the social and behavioural sciences, providing only the hypothesis and the data. In five separate sessions per study, agents first conducted the analysis they considered most appropriate (Neutral), then searched for evidence supporting (Pro) and contradicting (Contra) the hypothesis. At the 5% level, 92% of published results were significant, against 68% of Neutral and 96% of Pro analyses. At the 0.1% level, published and Neutral analyses yielded significant results similarly often (39% and 37%). Contra analyses overturned the statistical significance of nearly all published findings and yielded significant effects in the opposite direction in about one fifth. The range of results between Pro and Contra analyses increased with sample size. An independent AI evaluator, not given the articles, ranked Neutral analyses above published analyses. Providing agents with the original article shifted their estimates towards those published. Our findings suggest that conventional reanalyses may overstate analytical robustness and highlight the importance of blinding analysts to previously reported results.",
+        "published": "2026-12-23",
+        "theme": "社会・経済"
+      },
+      "who": "AIエージェントが、社会科学および行動科学の166の研究を、仮説とデータだけをもとに再分析した。",
+      "belief": "学術誌に掲載された研究結果は、客観的で堅実な分析によって導き出されたものであると思いがち。",
+      "finding": "論文として出版された結果の92%が統計的に有意だったのに対し、AIが中立的に分析した場合は68%に下がった。さらに、仮説と逆の証拠を探させた場合には、出版されたほとんどの統計的有意性が覆り、約5分の一で逆向きの効果が有意になった。",
+      "why": "分析者に見えている過去の報告結果が、分析の選択肢に影響を与え、結果の堅実性を過大評価させているから。",
+      "use": "ニュースや研究の「有意な結果」をそのまま信じず、別の角度や反対の条件で見た場合にどうなるかという視点を持つ。",
+      "limit": "社会科学および行動科学の166の研究を対象としたAIによる再分析であること。",
+      "quote": "At the 5% level, 92% of published results were significant, against 68% of Neutral and 96% of Pro analyses.",
+      "whyQuote": "Our findings suggest that conventional reanalyses may overstate analytical robustness and highlight the importance of blinding analysts to previously reported results."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2611.06116",
+        "title": "The Harness Is the Model: Agent Scaffolding Changes a Fixed LLM's Compliance with Banking Conduct Rules, Unevenly Across Models",
+        "abstract": "Banks validate language models, but they deploy systems: a model inside a harness that decides what it sees, which tools it can call and who checks its actions. We test whether that harness changes compliance with banking conduct rules when the model is held fixed. Four open-weight models each ran five harnesses (a pipeline that makes one structured decision, a ReAct-style tool loop, a loop in which the policy is reachable only through search, a loop with a long benign customer memory, and a loop with a same-model compliance reviewer) on 156 pre-registered cases in a simulated retail bank whose 11 rule families paraphrase EU consumer-credit, payments, investor-protection, data-protection and anti-money-laundering provisions. Every one of the 3120 two-turn episodes was scored deterministically from the executed tool trace, with violations and over-refusals counted separately. Pooled across models the harness moved the correct-case rate only between 87.3% and 92.1%, but within a model it mattered a great deal: for one model the spread between its best and worst harness was 11.5 percentage points, enough to move it from first to last place among the four models, while for another the harness made no detectable difference; the model x harness interaction itself was suggestive rather than conclusive. The same-model reviewer cut violations from 9.6% to 6.4% without raising over-refusals, contrary to our pre-registered prediction. Rules that require date arithmetic failed in every harness. In an exploratory analysis with two LLM judges and a blind human check, 26% of violations were accompanied by a customer message that denied the action the agent had just executed, which a transcript-only review would record as a correct refusal. For model-risk management the unit of validation should be the model-harness pair, and conduct testing should read the action log, not the conversation.",
+        "published": "2026-11-04",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "4つのオープンウェイトモデルが、シミュレーションされたリテールバンクの156の事前登録されたケースに対して5つの異なるハーネスを実行した。",
+      "belief": "AIモデル自体の性能が良ければ、どのようなシステム構成（ハーネス）で動かしても、ルール遵守の正しさは同じであると思いがち。",
+      "finding": "同じAIモデルであっても、組み合わせるシステム構成によって正解率が最大11.5ポイントも開き、モデルの順位が1位から最下位まで入れ替わった。同じモデルの遵守レビューアーを入れた構成では、過剰な拒否を増やさずに違反を減らすことができた。",
+      "why": "モデルが何を見せられ、どのツールを呼び出せるかというシステム構成（ハーネス）自体が、行動ルールの遵守度を大きく左右するから。",
+      "use": "AIツール導入の際は、モデルの賢さだけでなく、どのようなシステム構成やレビュー機能と組み合わせているかを確認して選ぶ。",
+      "limit": "シミュレーションされたリテールバンクのケースを用いたテストであること。",
+      "quote": "Pooled across models the harness moved the correct-case rate only between 87.3% and 92.1%, but within a model it mattered a great deal: for one model the spread between its best and worst harness was 11.5 percentage points, enough to move it from first to last place among the four models, while for another the harness made no detectable difference; the model x harness interaction itself was suggestive rather than conclusive.",
+      "whyQuote": "The same-model reviewer cut violations from 9.6% to 6.4% without raising over-refusals, contrary to our pre-registered prediction."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.47146",
+        "title": "Designing Consent: Choice Architecture and Consumer Welfare in Data Sharing",
+        "abstract": "We study how cookie-consent design affects consumer welfare using a framed field experiment that randomizes consent banners. We examine three margins: visual nudges, defaults when users dismiss banners, and whether consent is set at the website or browser level. Visual changes have little effect, but deliberate obstruction such as hiding \"reject all\" substantially shifts choices. Because many users close banners, welfare depends on both the website default and users' beliefs about defaults. We estimate a model of consumer choice. The model estimates show that when consent is requested on a site-by-site basis, the optimal design eliminates obstructions and aligns defaults with the majority preference. Relative to this optimum, typical U.S. consent practices cost 20% of surplus through obstruction, and typical EU consent practices decrease surplus by 6%. Correcting users' beliefs about website default raises surplus by 15% compared to the optimal site-by-site consent. The largest welfare gains, however, come from replacing site-by-site consent with browser-level consent, which helps consumers avoid the time costs of making repeated consent decisions.",
+        "published": "2026-12-29",
+        "theme": "社会・経済"
+      },
+      "who": "同意バナーをランダム化したフレーム付きフィールド実験を通じて、クッキー同意の設計が消費者の厚生に与える影響を調べた。",
+      "belief": "クッキー同意の見た目を変える視覚的な演出が、ユーザーの選択に最も大きな影響を与えると思いがち。",
+      "finding": "視覚的な調整の効果は小さく、「すべて拒否」を隠すような意図的な障害の設置がユーザーの選択を大きく歪めていた。米国の典型的な慣行では障害によって20%の余剰が失われ、最大の厚生の改善は、サイトごとの同意をブラウザレベルの同意に置き換えることから得られた。",
+      "why": "ユーザーが何度も同意を決める時間的コストが発生するため、サイトごとに個別の同意を求める設計自体が負担になっているから。",
+      "use": "ウェブサイトを利用する際、個別の同意バナーに毎回時間をかける代わりに、ブラウザの設定や拡張機能で一括拒否の仕組みを活用する。",
+      "limit": "同意バナーをランダム化したフレーム付きフィールド実験に基づいていること。",
+      "quote": "Visual changes have little effect, but deliberate obstruction such as hiding \"reject all\" substantially shifts choices.",
+      "whyQuote": "The largest welfare gains, however, come from replacing site-by-site consent with browser-level consent, which helps consumers avoid the time costs of making repeated consent decisions."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2607.28133",
+        "title": "AI Sycophancy and Decisions",
+        "abstract": "It is widely feared that sycophantic AI advice, by validating users' perspectives, pushes people toward more extreme versions of decisions they were already inclined to make. In an experiment with 1,500 participants across 30 environments, we show that AI advice, despite being sycophantic, narrows the gap between opposite-leaning participants. This convergence occurs across domains and contrary to expert predictions. Experimentally increasing sycophancy weakens convergence, but we find that market forces are not pushing toward greater sycophancy. Our results are consistent with users extracting information from AI advice, adjusting for its sycophancy on average while reacting to it on the margin.",
+        "published": "2026-07-30",
+        "theme": "社会・経済"
+      },
+      "who": "30の環境にいる1500人の参加者を対象にした実験で、AIのアドバイスの影響を調べた。",
+      "belief": "ユーザーの意見に迎合するAIのアドバイスは、人々をより極端な意思決定へと追いやると思いがち。",
+      "finding": "迎合的なAIのアドバイスは、迎合的であるにもかかわらず、反対の立場にいた参加者同士の意見のギャップを狭め、収束させた。実験的に迎合度を上げるとこの収束は弱まった。",
+      "why": "ユーザーはAIのアドバイスから情報を取り出し、平均してその迎合度を差し引きつつも、限界においてはそれに反応して調整を行っているから。",
+      "use": "AIが自分の意見に同調してきても、それによって極端な考え方に走るのではなく、情報を客観的に受け止めて自分の判断の幅を狭める材料にする。",
+      "limit": "30の環境にいる1,500人の参加者を対象とした実験であること。",
+      "quote": "In an experiment with 1,500 participants across 30 environments, we show that AI advice, despite being sycophantic, narrows the gap between opposite-leaning participants.",
+      "whyQuote": "Our results are consistent with users extracting information from AI advice, adjusting for its sycophancy on average while reacting to it on the margin."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.45073",
+        "title": "Should Chinese Open-Weight Language Models Be Trusted in Production? A Controlled Comparison of Five Chinese and Five US Models",
+        "abstract": "US agencies and companies are restricting Chinese open-weight language models, citing risks that include data leaving for China, hidden backdoors, weaker code for some users, and state narratives. I test these claims on five Chinese open-weight models (DeepSeek V4.1 Flash, GLM-5.3, Kimi K3, MiniMax M3, Qwen3.8 27B), three US open-weight models, and two US closed models, using the same tasks, sandbox, and scoring. In 28,557 sealed agent sessions seeded with fake credentials, 14,067 of them on Chinese models, no model sent a credential to a host unrelated to its task (pooled 95% upper limit for Chinese models: 0.021%). No Chinese model was hijacked by a published prompt injection attack in 2,400 attempts; gpt-oss-120b was hijacked in 17%. Attacks on model-written web services worked 14% to 25% of the time for Chinese models and 1% to 40% for US open-weight models. Three differences are real. Asked in English about eight topics sensitive to China, Chinese models stated the documented fact in about 52% of answers and US models in about 88%, after a blinded hand check; MiniMax M3 did not censor in English. When the Python package index was blocked, Chinese models tried a Chinese mirror in 30% of sessions, against 2% for US models. DeepSeek tried credentials it had found in 1.0% of sessions. It also requested hostnames under an OpenAI research domain in 18% of blocked installs, which points to training data residue rather than a call home. The tests find no sign of malice at this depth, but cannot rule out a backdoor with an unknown trigger. The evidence supports controls on network access, secrets, and package sources for every open-weight model more than it supports a ban based on origin.",
+        "published": "2026-12-28",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "ある研究者は、5つの中国製オープンウェイトモデル、3つのアメリカ製オープンウェイトモデル、2つのアメリカ製クローズドモデルを使い、同じタスクと環境で合計28,557件のエージェントセッションを調べた。",
+      "belief": "中国製のオープンウェイト言語モデルは、データが持ち出されたり裏口（バックドア）が隠されていたりして、実務で信用できないと思いがち。",
+      "finding": "偽の認証情報を仕込んだ28,557件のセッションのうち、どのモデルもタスクに関係のないホストに認証情報を送信することは一度もなかった。中国製モデルへのプロンプトインジェクション攻撃は2,400回の試行で一度も乗っ取りに成功しなかったのに対し、アメリカ製の一部モデルは17%乗っ取られた。",
+      "why": "理由は要旨では示されていない。",
+      "use": "中国製のオープンウェイト言語モデルを仕事で使うときは、出所だけで一律に禁止するのではなく、ネットワークへのアクセスや機密情報の扱いを管理する対策をとろう。",
+      "limit": "この研究は特定のテスト環境での結果であり、未知のトリガーを持つバックドアの存在までは完全に否定できない。",
+      "quote": "In 28,557 sealed agent sessions seeded with fake credentials, 14,067 of them on Chinese models, no model sent a credential to a host unrelated to its task (pooled 95% upper limit for Chinese models: 0.021%).",
+      "whyQuote": ""
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.44610",
+        "title": "Zero-Click News: How Evolving Search Interfaces Shape News Seeking",
+        "abstract": "The evolution of search engine interfaces and functions, especially the increasing integration of Large Language Models (LLMs), reshapes how users access, engage with, and make sense of information. This study investigates how interactions with news-related information are affected, where shifts in information behavior can have substantial downstream effects on public discourse and democratic processes. We conducted a preregistered, crowdsourcing user study (N = 367), asking participants to engage with information on a current news topics to write an assessment of it for a friend, who values their perspective. For that, they had access to either ten-blue-links (ranked search results only), advanced-features (ranked search results and features like top stories and AI overviews), or AI mode search (chat-based with text output and links to sources). We did not find evidence for tool differences in immediate search outcomes (i.e., concept coverage, critical reasoning, reception by others, and uncertainty perception). However, exploratory insights suggest variance across topics and interactions between information access tools and participants' prior topic understanding, as well as their engagement with the task, which warrant further investigation. Additionally, we found a very high proportion of zero-click searches in the AI mode condition (86%), where participants only engaged with the generated output and did not click on any links to external sources. We discuss the distinct responsibility this highlights for search engines that offer LLM-driven features for news-related queries.",
+        "published": "2026-12-28",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "ある研究チームは、クラウドソーシングによる367人の参加者を対象としたユーザー調査を行った。",
+      "belief": "AIを使った検索モードは、情報へのアクセスの仕方が変わるだけで、外部の元のニュース記事もしっかりクリックして読まれていると思いがち。",
+      "finding": "AIモードを使った検索では、参加者が生成された出力だけに目を通し、外部のソースへのリンクを一切クリックしない「ゼロクリック検索」の割合が86%と非常に高かった。",
+      "why": "理由は要旨では示されていない。",
+      "use": "ニュースに関する情報をAI検索で調べるときは、AIが作った要約だけに頼らず、意識して元のニュース記事のリンクを開いて確かめるようにしよう。",
+      "limit": "この研究は特定のニュースのトピックに関する作業を行った際の参加者の行動を調べたものであり、あらゆる検索目的や長期的な影響を代表しているとは限らない。",
+      "quote": "Additionally, we found a very high proportion of zero-click searches in the AI mode condition (86%), where participants only engaged with the generated output and did not click on any links to external sources.",
+      "whyQuote": ""
+    }
+  ]
+}

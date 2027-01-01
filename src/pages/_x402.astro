@@ -1,0 +1,127 @@
+---
+// 非公開。先頭の _ があるあいだ、このページはビルドされない（ADR-0028）
+import { commerce } from '../../api/_lib/commerce';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const usdc = (amount: string) => Number(amount) / 1_000_000;
+const sample = commerce.products.find((product) => product.kind === 'testnet-sample');
+const upcoming = commerce.products.filter((product) => product.kind === 'commercial');
+---
+<BaseLayout title="x402 マイクロ決済 — Genesis Vault" description="登録なしで、1回ごとに少額を払ってデータを受け取る x402 のテスト公開">
+  <article style="max-width: 42rem; margin: 0 auto;">
+    <h1 class="page-title">x402 マイクロ決済</h1>
+    <div class="prose-custom">
+      <p>
+        会員登録もカードも使わず、1回ごとに少額を払ってデータを受け取る仕組みです。
+        <strong>いまはテスト公開中で、金銭価値の無いテスト用の USDC だけを使います。</strong>
+        本物のお金は動きません。
+      </p>
+
+      <h2>試す</h2>
+      <p>
+        {sample && `${usdc(sample.amount)} テスト USDC`}で、固定の見本データを1つ受け取れます。ガス代はかかりません。
+      </p>
+      <ol>
+        <li>
+          <a href="https://faucet.circle.com/" rel="noopener noreferrer" target="_blank">Circle の配布ページ</a>で
+          「Base Sepolia」を選び、テスト用の USDC を無料で受け取る
+        </li>
+        <li>下のボタンを押し、ウォレットで署名する</li>
+      </ol>
+      <p>
+        <button id="x402-buy" type="button" class="x402-button">テスト USDC で払ってみる</button>
+      </p>
+      <p id="x402-status" role="status" aria-live="polite"></p>
+      <pre id="x402-result" hidden></pre>
+      <p id="x402-wallet" hidden>
+        このブラウザにはウォレットが見つかりません。
+        <a href="https://metamask.app.link/dapp/genesisvault.netlify.app/x402">MetaMask アプリで開く</a>
+      </p>
+
+      <h2>プログラムから使う</h2>
+      <p>
+        <code>GET /api/x402/testnet-sample</code> が 402 と支払い条件を返します。x402 v2 のクライアントなら、
+        そのまま支払って受け取れます。商品の一覧は <a href="/api/x402/catalog"><code>/api/x402/catalog</code></a> です。
+        1つの IP からの呼び出しは、1分に30回までです。
+      </p>
+
+      <h2>準備中の商品</h2>
+      <p>販売はまだ始めていません。価格は予定です。</p>
+      <ul>
+        {upcoming.map((product) => (
+          <li>{product.title}（{usdc(product.amount)} USDC）— {product.description}</li>
+        ))}
+      </ul>
+
+      <h2>保存するもの</h2>
+      <p>
+        注文番号・時刻・取引番号などを最長30日間だけ保存します。くわしくは
+        <a href="/privacy">プライバシーポリシー</a>をご覧ください。支払いはブロックチェーンに公開で残ります。
+      </p>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .x402-button {
+    min-height: 44px;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .x402-button:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+  pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import { buy, type Wallet } from '../lib/web3/x402-client';
+
+  const button = document.querySelector<HTMLButtonElement>('#x402-buy');
+  const status = document.querySelector<HTMLElement>('#x402-status');
+  const result = document.querySelector<HTMLElement>('#x402-result');
+  const noWallet = document.querySelector<HTMLElement>('#x402-wallet');
+
+  const REASONS: Record<string, string> = {
+    insufficient: 'テスト用の USDC が足りません。上の配布ページで受け取ってください。',
+    settlement_unconfirmed: '決済の結果を確認できませんでした。払い直さず、注文番号を控えてください。',
+    'x402 is switched off': 'いまは停止中です。',
+  };
+
+  button?.addEventListener('click', async () => {
+    if (!status || !result || !noWallet) return;
+    const wallet = (window as unknown as { ethereum?: Wallet }).ethereum;
+    noWallet.hidden = Boolean(wallet);
+    if (!wallet) return;
+    button.disabled = true;
+    result.hidden = true;
+    status.textContent = 'ウォレットの確認を待っています…';
+    try {
+      const { status: code, body } = await buy('/api/x402/testnet-sample', wallet);
+      if (code === 200) {
+        status.textContent = body.receipt ? '受け取りました。' : 'オーナーとして、支払いなしで受け取りました。';
+      } else {
+        const reason = body.error ?? String(code);
+        const known = Object.keys(REASONS).find((key) => reason.includes(key));
+        status.textContent = known ? REASONS[known] : `完了しませんでした（${reason}）`;
+      }
+      result.textContent = JSON.stringify(body, null, 2);
+      result.hidden = false;
+    } catch (err) {
+      const rejected = (err as { code?: number }).code === 4001;
+      status.textContent = rejected ? '取り消しました。' : '完了しませんでした。支払いは送っていないか、結果を確認できていません。';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>

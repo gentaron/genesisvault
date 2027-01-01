@@ -216,7 +216,7 @@ export async function callGeminiDirect(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
   const maxRetries = 3;
   const baseDelay = 10000;
 

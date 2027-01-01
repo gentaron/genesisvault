@@ -113,81 +113,77 @@
     }
   ],
   "providers": {
-    "comment": "チェーン順＝フォールバック順。envKey が未設定のプロバイダーは自動的にチェーンから外れる（設定不要で縮退する）。すべて無料ティア。 GitHub Models は鍵の登録すら要らない無料枠（GITHUB_TOKEN）。Workers AI の無料枠（1日 10,000 Neurons）は Jev の選定に全部回すため、文字を書くチェーンには入れない。",
+    "comment": "チェーン順＝フォールバック順。envKey が未設定のプロバイダーは自動的にチェーンから外れる（設定不要で縮退する）。すべて無料ティア。モデルは黙って終了するので、scripts/check-models.mjs が週1回と変更のたびに、全部を本物の鍵で呼んで確かめる。Workers AI の無料枠（1日 10,000 Neurons）は Jev の選定に全部回すため、文字を書くチェーンには入れない。",
     "chain": [
+      {
+        "name": "gemini-3.5-flash-lite",
+        "sdk": "google",
+        "model": "gemini-3.5-flash-lite",
+        "envKey": "GEMINI_API_KEY",
+        "rpm": 10,
+        "rpd": 500,
+        "comment": "軽い仕事の主役。gemini-2.5-flash は 2026-12-01 から中身がこのモデルに差し替わっていたので、名前どおりに呼ぶ。"
+      },
+      {
+        "name": "gemini-3.8-flash",
+        "sdk": "google",
+        "model": "gemini-3.8-flash",
+        "envKey": "GEMINI_API_KEY",
+        "rpm": 5,
+        "rpd": 20,
+        "comment": "書き手と審査役の最優先。無料枠は1日20回ほどなので、軽い仕事には使わない。"
+      },
       {
         "name": "gemini-2.5-flash-lite",
         "sdk": "google",
         "model": "gemini-2.5-flash-lite",
         "envKey": "GEMINI_API_KEY",
         "rpm": 15,
+        "rpd": 1000,
+        "comment": "停止日は出ていないが、新しい利用者には閉じている。Gemini の中の最後の控え。"
+      },
+      {
+        "name": "groq-gpt-oss-120b",
+        "sdk": "groq",
+        "model": "openai/gpt-oss-120b",
+        "envKey": "GROQ_API_KEY",
+        "rpm": 30,
+        "rpd": 1000,
+        "comment": "llama-3.3-70b-versatile は 2026-08-16 に終了。"
+      },
+      {
+        "name": "groq-qwen3.8-27b",
+        "sdk": "groq",
+        "model": "qwen/qwen3.8-27b",
+        "envKey": "GROQ_API_KEY",
+        "rpm": 30,
         "rpd": 1000
       },
       {
-        "name": "gemini-2.5-flash",
-        "sdk": "google",
-        "model": "gemini-2.5-flash",
-        "envKey": "GEMINI_API_KEY",
-        "rpm": 10,
-        "rpd": 250
-      },
-      {
-        "name": "github-models-gpt-4.1",
-        "sdk": "github-models",
-        "model": "openai/gpt-4.1",
-        "envKey": "GITHUB_TOKEN",
-        "rpm": 10,
+        "name": "openrouter-nemotron-3-ultra",
+        "sdk": "openrouter",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "envKey": "OPENROUTER_API_KEY",
+        "rpm": 20,
         "rpd": 50,
-        "comment": "GitHub Models の無料枠。Actions では最初から入っている GITHUB_TOKEN（permissions: models: read）だけで呼べるので、登録する鍵が無い。1日の回数が少ないので Gemini の後ろに置く。"
+        "comment": "OpenRouter の無料枠は全モデル合わせて1日50回。"
       },
       {
-        "name": "github-models-gpt-4.1-mini",
-        "sdk": "github-models",
-        "model": "openai/gpt-4.1-mini",
-        "envKey": "GITHUB_TOKEN",
-        "rpm": 15,
-        "rpd": 150,
-        "comment": "同じ無料枠の軽量側。分類・JSON 系の逃げ先。"
-      },
-      {
-        "name": "groq-llama-3.3-70b",
-        "sdk": "groq",
-        "model": "llama-3.3-70b-versatile",
-        "envKey": "GROQ_API_KEY",
-        "rpm": 30,
-        "rpd": 14400
-      },
-      {
-        "name": "cerebras-llama-3.3-70b",
-        "sdk": "cerebras",
-        "model": "llama-3.3-70b",
-        "envKey": "CEREBRAS_API_KEY",
-        "rpm": 30,
-        "rpd": 14400
-      },
-      {
-        "name": "openrouter-llama",
+        "name": "openrouter-intellect-4",
         "sdk": "openrouter",
-        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "model": "prime-intellect/intellect-4:free",
         "envKey": "OPENROUTER_API_KEY",
         "rpm": 20,
-        "rpd": 200
+        "rpd": 50
       },
       {
-        "name": "openrouter-qwen",
+        "name": "openrouter-free",
         "sdk": "openrouter",
-        "model": "qwen/qwen-2.5-72b-instruct:free",
+        "model": "openrouter/free",
         "envKey": "OPENROUTER_API_KEY",
         "rpm": 20,
-        "rpd": 200
-      },
-      {
-        "name": "openrouter-deepseek",
-        "sdk": "openrouter",
-        "model": "deepseek/deepseek-chat:free",
-        "envKey": "OPENROUTER_API_KEY",
-        "rpm": 20,
-        "rpd": 200
+        "rpd": 50,
+        "comment": "その時に空いている無料モデルへ回す窓口。名指しのモデルが終了しても、ここは残る。"
       },
       {
         "name": "huggingface",
@@ -219,69 +215,49 @@
     "byAgent": {
       "VE-005": {
         "tier": "light",
-        "preferredProviders": [
-          "groq-llama-3.3-70b",
-          "cerebras-llama-3.3-70b",
-          "gemini-2.5-flash-lite"
-        ],
+        "preferredProviders": ["groq-gpt-oss-120b", "groq-qwen3.8-27b", "gemini-3.5-flash-lite"],
         "temperature": 0.3,
         "maxOutputTokens": 512,
         "why": "小さな JSON 分類。速い無料枠を先に使い Gemini の RPD を温存。選定は安定させたいので低温度。"
       },
       "VE-001": {
         "tier": "creative",
-        "preferredProviders": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "groq-llama-3.3-70b"],
+        "preferredProviders": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
         "temperature": 0.9,
         "maxOutputTokens": 1024,
         "why": "日本語の企画・タイトル。創造性が要るので最強モデル＋高温度。"
       },
       "VE-003": {
         "tier": "light",
-        "preferredProviders": [
-          "gemini-2.5-flash-lite",
-          "groq-llama-3.3-70b",
-          "cerebras-llama-3.3-70b"
-        ],
+        "preferredProviders": ["gemini-3.5-flash-lite", "groq-gpt-oss-120b", "groq-qwen3.8-27b"],
         "temperature": 0.4,
         "maxOutputTokens": 512,
         "why": "構造化メタデータ。タグ・キーワードの一貫性を優先し中低温度。"
       },
       "VE-002": {
         "tier": "heavy",
-        "preferredProviders": [
-          "gemini-2.5-flash",
-          "gemini-2.5-flash-lite",
-          "github-models-gpt-4.1"
-        ],
+        "preferredProviders": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
         "temperature": 0.85,
         "maxOutputTokens": 8192,
-        "why": "IDEAZ の型で 2,500〜4,800字の日本語。品質のボトルネックなので最強モデルを最優先。Gemini が尽きた日は GitHub Models の無料枠で書く。"
+        "why": "IDEAZ の型で 2,500〜4,800字の日本語。品質のボトルネックなので最強モデルを最優先。Gemini が尽きた日は Groq の無料枠で書く。"
       },
       "VE-006": {
         "tier": "judge",
-        "preferredProviders": [
-          "gemini-2.5-flash",
-          "gemini-2.5-flash-lite",
-          "github-models-gpt-4.1"
-        ],
+        "preferredProviders": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
         "temperature": 0.2,
         "maxOutputTokens": 8192,
         "why": "審査役には最も強いモデルを置く。書き手が雑でも審査が厳しければ差し戻して直せるが、審査が甘いと雑なものがそのまま外に出て、出た後は誰も止められない。弱いモデルの見逃しは画面に何も表示されないまま全部緑で通るため、ここを削るのが最も高くつく。温度は 0.2 — 校正者が創造的に書き換えないよう固定。"
       },
       "VE-009": {
         "tier": "creative",
-        "preferredProviders": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "groq-llama-3.3-70b"],
+        "preferredProviders": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
         "temperature": 0.6,
         "maxOutputTokens": 1024,
         "why": "記事から動画の切り口・トーン・ビジュアル方向性を起こす日本語の企画仕事。ブリーフの骨格（見出し・想定尺）は video-brief.ts が決めるので、モデルが返すのは中身だけ。テーマがすり替わると別テーマの動画が出来上がり、それを止める仕組みは下流に無いので温度は控えめ。"
       },
       "VE-012": {
         "tier": "light",
-        "preferredProviders": [
-          "gemini-2.5-flash-lite",
-          "github-models-gpt-4.1-mini",
-          "groq-llama-3.3-70b"
-        ],
+        "preferredProviders": ["gemini-3.5-flash-lite", "groq-qwen3.8-27b", "groq-gpt-oss-120b"],
         "temperature": 0,
         "maxOutputTokens": 512,
         "why": "Jev が使えない日の代役。選ぶだけの小さな JSON なので軽い無料枠。選定は再現させたいので温度 0。選べる値は候補 ID の enum に縛る。"
@@ -336,7 +312,7 @@
     "requireEvidence": true,
     "quarantineDir": ".gate-quarantine",
     "auditLogDir": "docs/gate-runs",
-    "judgeProviders": ["typesafe-jev", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
+    "judgeProviders": ["typesafe-jev", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
     "rubric": [
       {
         "id": "brief_coverage",
@@ -592,7 +568,7 @@
     }
   },
   "titleGuard": {
-    "comment": "タイトルの使い回し防止。『1万歩超え』『5分瞑想』『静かな市場』のような同じ言い回しが毎週降りてくるのを止める（2026-11-12 オーナー指示、AGENTS.md §14）。直近 windowDays 日のタイトルと minSharedChars 文字以上の言い回しを共有したら Lena に差し戻し、maxRetries 回で直らなければ、出た案を区切りで切り詰めて検査を通る見出しを探し（salvageTitle、LM-029）、それも無ければ記事を書かない（使い回しのタイトルで公開しない）。allowedShared はテーマ名のように共有してよい一般語。",
+    "comment": "タイトルの使い回し防止。『1万歩超え』『5分瞑想』『静かな市場』のような同じ言い回しが毎週降りてくるのを止める（2026-11-12 オーナー指示、AGENTS.md §14）。直近 windowDays 日のタイトルと minSharedChars 文字以上の言い回しを共有したら Lena に差し戻し、maxRetries 回で直らなければ、出た案を区切りで切り詰めて検査を通る見出しを探し（salvageTitle、LM-030）、それも無ければ記事を書かない（使い回しのタイトルで公開しない）。allowedShared はテーマ名のように共有してよい一般語。",
     "enabled": true,
     "windowDays": 30,
     "minSharedChars": 4,
