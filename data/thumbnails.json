@@ -3127,6 +3127,22 @@
         "科学・発見": 2,
         "社会・経済": 14
       }
+    },
+    {
+      "slug": "2027-01-01-post-4tqw1q",
+      "date": "2027-01-01",
+      "theme": "投資・資産形成",
+      "sceneId": "gold-cash-shelf",
+      "prompt": "a wooden shelf holding a tiny gold bar, folded banknotes of several currencies and a seedling, soft light, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "投資・資産形成": 20,
+        "読書": 1,
+        "瞑想・マインドフルネス": 4,
+        "散歩・日常": 1,
+        "暗号資産": 4,
+        "自己成長": 9,
+        "科学・発見": 3
+      }
     }
   ]
 }

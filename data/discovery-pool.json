@@ -3,20 +3,54 @@
   "cards": [
     {
       "paper": {
-        "url": "https://arxiv.org/abs/2510.22294",
-        "title": "There's Nothing in the Air",
-        "abstract": "Why do wages grow faster in bigger cities? We use French administrative data to decompose the urban wage growth premium and find that the answer has surprisingly little to do with cities themselves. While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers. We also document significantly higher job-to-job transition rates in larger cities, suggesting workers climb the job ladder faster. Most strikingly, when we focus on workers who remain in the same job -- eliminating the job ladder mechanism -- the urban wage growth premium falls by 94.1% after accounting for firms and coworkers. The residual effect is statistically indistinguishable from zero. These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility.",
-        "published": "2025-10-25",
-        "theme": "社会・経済"
+        "url": "https://arxiv.org/abs/2612.50885",
+        "title": "Mentioned Is Not Requested: An Action Gate for the JARVIS Desktop Assistant",
+        "abstract": "A user tells a computer, \"Lock the screen, wait, no don't\", and it locks anyway. Another asks, \"How do I turn on Bluetooth?\", and instead of explaining, the assistant switches Bluetooth on. In both cases the assistant understood which feature was being talked about. What it missed is that nobody was asking for it. As assistants move from answering questions to controlling computers, this small misunderstanding can close a document, send a message or shut down a machine. JARVIS, an open-source Windows assistant, shows how easily this happens. It makes no mistakes on its own project's benchmark, yet on new messages it acted on 15.2% of those that called for no action. Replacing its hand-written rules with a large language model (LLM) improves understanding, but caution then depends on the model: across three LLMs, between 2.8% and 25.4% of such messages in a second, unseen set still triggered an action. This paper adds an action gate to JARVIS, a small layer between understanding a sentence and acting on it. It checks whether the action is wanted now, how the sentence is worded and how risky the action is, and then acts, asks the user, or does nothing. On 1,088 messages not used in its design, all three LLMs dropped to 1.6-2.7% false actions with no measurable loss of correct requests, and the gate never lets a high-risk action run without confirmation. The gate still asks more questions than it needs to, and most no-action test messages were written by LLMs rather than people. These weaknesses shape the next version of JARVIS. One lesson already applies to any assistant: before acting, ask whether the user wants it now, and always confirm what is risky.",
+        "published": "2026-12-31",
+        "theme": "AI・テクノロジー"
       },
-      "who": "フランスの行政データを使って都市の賃金上昇を調べた研究",
-      "belief": "大都市のほうが賃金が早く上がるのは、都市そのものが人を育てるからだと思いがち",
-      "finding": "企業や同僚の顔ぶれをそろえて比べると、大都市ボーナスの80%は消えてしまう。さらに同じ職場で働き続けた人に絞ると、都市による賃金上昇の差は94.1%も減り、ほとんどゼロになった。",
-      "why": "都市が人を成長させているのではなく、いい企業や優秀な人が集まっていることや、転職の多さが賃金の上昇を生んでいるから。",
-      "use": "年収を上げたければ、都市に住むことよりも、給料のいい会社や成長できる同僚がいる環境を選ぶ。",
-      "limit": "フランスの行政データに基づくため、他国でも同じとは限らない",
-      "quote": "While we document substantially faster wage growth in larger cities, 80% of the premium disappears after controlling for the composition of firms and coworkers.",
-      "whyQuote": "These results challenge the view that cities generate human capital spillovers ``in the air,'' suggesting instead that urban wage dynamics reflect the sorting of firms and workers and the pace of job mobility."
+      "who": "研究者が、オープンソースのウィンドウ用アシスタント JARVIS を使って新着メッセージに対する動作を調べた。",
+      "belief": "AIアシスタントは、ユーザーが頼んだときだけに勝手に作業を始めると思いがち。",
+      "finding": "AIは、ユーザーが求めていないメッセージの15.2%に対して勝手に行動を起こしてしまった。小さな判定レイヤーを挟むと誤動作は1.6〜2.7%に下がった。",
+      "why": "AIは内容を理解しても「今それをしてほしいか」が分からず、手書きルールだけでは誤動作を防げないから。",
+      "use": "AIやデスクトップツールを使うときは、AIに作業を頼む前に「今本当にしてほしいか」を確認する手順を必ず挟むようにする。",
+      "limit": "テストメッセージの大半は人ではなくLLMによって書かれたものであるという限界がある。",
+      "quote": "yet on new messages it acted on 15.2% of those that called for no action.",
+      "whyQuote": "It checks whether the action is wanted now, how the sentence is worded and how risky the action is, and then acts, asks the user, or does nothing."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.50865",
+        "title": "Looking for Trouble: Review Suggestions Help People Catch AI-Generated Video, but Make Them Suspect Real Ones",
+        "abstract": "Detectors of AI-generated videos are improving, but people's trust in media authenticity continues to degrade. We develop an assistant that directs viewers' attention to up to three anomalous regions of a video without offering a verdict, and ask whether this improves their ability to correctly judge whether a video is real or AI-generated. In an online study (680 participants, 24,860 judgements), human-generated suggestions raised accuracy on generated video (+6.7 pp), more so on hard videos, but lowered it on real video (-4.5 pp). Most of the impact was due to a shift towards answering \"AI-generated\" rather than better discrimination between fake and real videos. On the other hand, suggestions from two automated detectors produced no reliable benefit, while delaying the appearance of suggestions reduced engagement without removing the bias. We conclude that verdict-free assistance does not leave judgement intact, as the concept of suggestions itself can increase user suspicion. Deployable assistance requires detectors that rarely flag authentic footage, and proof that user sensitivity is improved.",
+        "published": "2026-12-31",
+        "theme": "AI・テクノロジー"
+      },
+      "who": "研究者が、680人の参加者による24,860件の判定を通じて、動画の怪しい部分を指し示すアシスタントの効果を調べた。",
+      "belief": "AIに怪しい部分を教えてもらえば、動画が本物か偽物かを見分けやすくなるとは思いがち。",
+      "finding": "アシスタントの助言によって生成動画の正解率は6.7%上がったが、本物の動画に対する正解率は4.5%下がってしまった。助言の存在自体がユーザーを過度に疑り深くさせた。",
+      "why": "判定を下さずに怪しい場所だけを示すやり方は、動画の中身をしっかり見極めることではなく「すべてAI製だ」と疑う方向にユーザーを誘導してしまうから。",
+      "use": "AIの検出結果や怪しいという指摘を見る際、「本当に偽物か」を一度立ち止まって自分で慎重に確認する。",
+      "limit": "オンラインの調査で評価されたものであり、実際の放送や多様な実務環境での長期的な影響は分からない。",
+      "quote": "human-generated suggestions raised accuracy on generated video (+6.7 pp), more so on hard videos, but lowered it on real video (-4.5 pp).",
+      "whyQuote": "Most of the impact was due to a shift towards answering \"AI-generated\" rather than better discrimination between fake and real videos."
+    },
+    {
+      "paper": {
+        "url": "https://arxiv.org/abs/2612.49486",
+        "title": "The Cost of Waiting When Mean Reversion Fails to Pay What Investors Capture after Execution and Costs",
+        "abstract": "A pairs trade buys one of two similar assets when it appears undervalued and sells the other. It earns a profit if the gap between their prices closes, a movement known as mean reversion. This paper examines how much of such a recovery an investor can retain after delayed execution and trading costs. We apply one trading rule to more than one hundred pairs of exchange-traded funds and cryptocurrencies between 2008 and 2026. Some prices do recover, but investors receive only a small part of the recovery. Where the recovery was larger than chance can explain, prices covered 87% of the original gap on average, whereas positions that were opened and closed one day after the trading signals captured only 11% of it. Most of the movement took place before a position could be opened or was lost before it could be closed, and even low trading costs eliminated the remaining gain. Recoveries beyond chance occurred only where the price gaps, and with them the potential profits, were small. A high share of profitable trades proved to be weak evidence of a recovery, because random price movements led to a similar share. Longer holding periods did not improve the average result, and market stress indicated larger temporary losses without a reliably higher return. We conclude that a recovery in historical prices is not sufficient evidence of a profit for the investor. The findings are exploratory and suggest four tests for strategies that rely on mean reversion. The tests examine the economic reason for convergence, the evidence of a recovery, the part that an investor can capture and the profit that remains after costs.",
+        "published": "2026-12-30",
+        "theme": "科学・発見"
+      },
+      "who": "研究者が、2008年から2026年の間に100種類以上のETFと暗号資産のペアを使ってトレードルールを調べた。",
+      "belief": "過去の価格データで値戻り（ミーン・リバージョン）が起きていれば、同じようにトレードして利益を出せると思いがち。",
+      "finding": "価格が本来のギャップの87%を埋めて回復した一方で、シグナルの1日後に売買した投資家が捉えられたのはその回復のわずか11%だった。わずかな取引コストだけでも利益はすべて消えてしまった。",
+      "why": "ポジションを開くのが遅れたり閉じる前に価格が動いたりして、値戻りの大部分が取引前に終わるか途中で失われてしまうから。",
+      "use": "過去の価格チャートで値戻りが見られたという理由だけで、すぐに利益が出ると判断して投資するのをやめる。",
+      "limit": "この研究の結果は探索的なものであり、特定の過去データと特定のルールに基づく限界がある。",
+      "quote": "Where the recovery was larger than chance can explain, prices covered 87% of the original gap on average, whereas positions that were opened and closed one day after the trading signals captured only 11% of it.",
+      "whyQuote": "Most of the movement took place before a position could be opened or was lost before it could be closed, and even low trading costs eliminated the remaining gain."
     },
     {
       "paper": {
