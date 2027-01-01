@@ -16,7 +16,7 @@ const FULL_CHAIN = [
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'groq-gpt-oss-120b',
-  'cerebras-gpt-oss-120b',
+  'groq-qwen3.8-27b',
   'openrouter-free',
   'huggingface',
 ];
@@ -83,7 +83,7 @@ describe('Phase ι — Per-Agent Tiered Routing', () => {
       const ordered = orderProvidersForAgent(chain, 'VE-005');
       expect(ordered.map((p) => p.name).slice(0, 3)).toEqual([
         'groq-gpt-oss-120b',
-        'cerebras-gpt-oss-120b',
+        'groq-qwen3.8-27b',
         'gemini-3.5-flash-lite',
       ]);
     });

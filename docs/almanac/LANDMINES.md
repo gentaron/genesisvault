@@ -502,5 +502,5 @@ Groq の Llama 3.3（2026-08-16）、Cerebras の Llama 3.3（2026-02-16）が�
 Cerebras と OpenRouter は、専用パッケージの仕様（v3）が AI SDK 5（v2）と合わず、呼ぶ前に落ちていた。
 
 **回避策**（2027-01-01）: モデルを入れ替え、`scripts/check-models.mjs` が週1回と設定の変更時に、
-全モデルを本物の鍵で呼ぶ（`.github/workflows/model-check.yml`）。終了していれば赤くなる。
+全モデルを本物の鍵で呼ぶ（`.github/workflows/model-check.yml`）。Cerebras は無料枠が無くなり 402 を返すので外した。終了していれば赤くなる。
 モデル名は設定に書いただけで信用せず、この検査が通ってからマージする。

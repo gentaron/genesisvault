@@ -36,6 +36,8 @@ async function attempt(run) {
         /\s+/g,
         ' ',
       );
+    if (/No object generated/i.test(text))
+      return { state: 'empty', ms: Date.now() - t, why: text.slice(0, 180) };
     const busy =
       [402, 408, 429, 500, 502, 503].includes(cause.statusCode) || cause.name === 'TimeoutError';
     const state = busy
@@ -80,9 +82,11 @@ for (const p of buildProviderChain()) {
 }
 
 const problems = [];
-for (const r of rows)
-  if (r.json.state === 'gone' || r.text.state === 'gone')
-    problems.push(`${r.name}: モデルが終了したか、名前が違います`);
+for (const r of rows) {
+  const states = [r.json.state, r.text.state];
+  if (states.includes('gone')) problems.push(`${r.name}: モデルが終了したか、名前が違います`);
+  else if (states.includes('error')) problems.push(`${r.name}: 呼び方が合っていません`);
+}
 for (const id of ['VE-002', 'VE-006']) {
   const top = rows.find((r) => r.name === AGENT_ROUTES[id].preferredProviders[0]);
   if (top && ['empty', 'error'].includes(top.text.state))

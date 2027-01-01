@@ -46,14 +46,6 @@ describe('AI Providers — buildProviderChain', () => {
     expect(chain[0].rpm).toBe(30);
   });
 
-  it('includes Cerebras provider when CEREBRAS_API_KEY is set', async () => {
-    process.env.CEREBRAS_API_KEY = 'test-cerebras-key';
-    const { buildProviderChain } = await import('../src/lib/ai/providers');
-    const chain = buildProviderChain();
-    expect(chain).toHaveLength(1);
-    expect(chain[0].name).toBe('cerebras-gpt-oss-120b');
-  });
-
   it('includes multiple OpenRouter free-tier models when OPENROUTER_API_KEY is set', async () => {
     process.env.OPENROUTER_API_KEY = 'test-or-key';
     const { buildProviderChain, OPENROUTER_FREE_MODELS } = await import('../src/lib/ai/providers');
@@ -65,8 +57,7 @@ describe('AI Providers — buildProviderChain', () => {
 
   it('only builds models the installed AI SDK can call (spec v2)', async () => {
     // v3 のモデルは、呼ぶ前に "Unsupported model version" で落ちる。予備が黙って死ぬ（LM-029）
-    for (const k of ['GEMINI', 'GROQ', 'CEREBRAS', 'OPENROUTER'])
-      process.env[`${k}_API_KEY`] = 'key';
+    for (const k of ['GEMINI', 'GROQ', 'OPENROUTER']) process.env[`${k}_API_KEY`] = 'key';
     process.env.HF_TOKEN = 'key';
     const { buildProviderChain } = await import('../src/lib/ai/providers');
     for (const p of buildProviderChain()) {
@@ -99,7 +90,6 @@ describe('AI Providers — buildProviderChain', () => {
       'gemini-2.5-flash-lite',
       'groq-gpt-oss-120b',
       'groq-qwen3.8-27b',
-      'cerebras-gpt-oss-120b',
       ...OPENROUTER_FREE_MODELS.map((m) => m.name),
       'huggingface',
     ]);

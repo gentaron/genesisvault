@@ -21,7 +21,6 @@
 
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
-import { createHuggingFace } from '@ai-sdk/huggingface';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import type { ProviderDef } from '../pipeline/config.js';
@@ -59,7 +58,7 @@ type ModelClient = (model: string) => LanguageModel;
 const SDK_CLIENTS: Record<ProviderDef['sdk'], (apiKey: string) => ModelClient> = {
   google: (apiKey) => createGoogleGenerativeAI({ apiKey }),
   groq: (apiKey) => createGroq({ apiKey }),
-  // 専用パッケージは仕様 v3 で、AI SDK 5（v2）では呼ぶ前に落ちる（LM-029）。共通の口で呼ぶ。
+  // Cerebras・OpenRouter・Hugging Face の専用パッケージは仕様 v3 で、AI SDK 5（v2）では呼ぶ前に落ちる（LM-029）。共通の口で呼ぶ。
   cerebras: (apiKey) =>
     createOpenAICompatible({
       name: 'cerebras',
@@ -74,7 +73,13 @@ const SDK_CLIENTS: Record<ProviderDef['sdk'], (apiKey: string) => ModelClient> =
       baseURL: 'https://openrouter.ai/api/v1',
       supportsStructuredOutputs: true,
     }),
-  huggingface: (apiKey) => createHuggingFace({ apiKey }),
+  huggingface: (apiKey) =>
+    createOpenAICompatible({
+      name: 'huggingface',
+      apiKey,
+      baseURL: 'https://router.huggingface.co/v1',
+      supportsStructuredOutputs: true,
+    }),
   // Workers AI: OpenAI 互換口。無料枠（1日 10,000 Neurons）は既定では Jev の選定に
   // 回すので chain には載せていないが、載せたくなったら JSON の追記だけで済む。
   'workers-ai': (apiKey) =>

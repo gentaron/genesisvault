@@ -160,15 +160,6 @@
         "rpd": 1000
       },
       {
-        "name": "cerebras-gpt-oss-120b",
-        "sdk": "cerebras",
-        "model": "gpt-oss-120b",
-        "envKey": "CEREBRAS_API_KEY",
-        "rpm": 5,
-        "rpd": 1000,
-        "comment": "llama-3.3-70b は 2026-02-16 に終了。"
-      },
-      {
         "name": "openrouter-nemotron-3-ultra",
         "sdk": "openrouter",
         "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -224,11 +215,7 @@
     "byAgent": {
       "VE-005": {
         "tier": "light",
-        "preferredProviders": [
-          "groq-gpt-oss-120b",
-          "cerebras-gpt-oss-120b",
-          "gemini-3.5-flash-lite"
-        ],
+        "preferredProviders": ["groq-gpt-oss-120b", "groq-qwen3.8-27b", "gemini-3.5-flash-lite"],
         "temperature": 0.3,
         "maxOutputTokens": 512,
         "why": "小さな JSON 分類。速い無料枠を先に使い Gemini の RPD を温存。選定は安定させたいので低温度。"
@@ -242,11 +229,7 @@
       },
       "VE-003": {
         "tier": "light",
-        "preferredProviders": [
-          "gemini-3.5-flash-lite",
-          "groq-gpt-oss-120b",
-          "cerebras-gpt-oss-120b"
-        ],
+        "preferredProviders": ["gemini-3.5-flash-lite", "groq-gpt-oss-120b", "groq-qwen3.8-27b"],
         "temperature": 0.4,
         "maxOutputTokens": 512,
         "why": "構造化メタデータ。タグ・キーワードの一貫性を優先し中低温度。"
