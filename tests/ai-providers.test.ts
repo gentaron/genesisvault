@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ═══════════════════════════════════════════════════════════════
 // AI Providers — buildProviderChain
@@ -60,7 +60,21 @@ describe('AI Providers — buildProviderChain', () => {
     const chain = buildProviderChain();
     expect(chain).toHaveLength(OPENROUTER_FREE_MODELS.length);
     expect(chain[0].name).toBe('openrouter-nemotron-3-ultra');
-    expect(chain.map(c => c.name)).toEqual(OPENROUTER_FREE_MODELS.map(m => m.name));
+    expect(chain.map((c) => c.name)).toEqual(OPENROUTER_FREE_MODELS.map((m) => m.name));
+  });
+
+  it('only builds models the installed AI SDK can call (spec v2)', async () => {
+    // v3 のモデルは、呼ぶ前に "Unsupported model version" で落ちる。予備が黙って死ぬ（LM-029）
+    for (const k of ['GEMINI', 'GROQ', 'CEREBRAS', 'OPENROUTER'])
+      process.env[`${k}_API_KEY`] = 'key';
+    process.env.HF_TOKEN = 'key';
+    const { buildProviderChain } = await import('../src/lib/ai/providers');
+    for (const p of buildProviderChain()) {
+      expect([p.name, (p.model as { specificationVersion: string }).specificationVersion]).toEqual([
+        p.name,
+        'v2',
+      ]);
+    }
   });
 
   it('includes HuggingFace provider when HF_TOKEN is set', async () => {

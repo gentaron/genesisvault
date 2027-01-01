@@ -19,12 +19,10 @@
  * ADR-0010 (provider diversification).
  */
 
-import { createCerebras } from '@ai-sdk/cerebras';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
 import { createHuggingFace } from '@ai-sdk/huggingface';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import type { LanguageModel } from 'ai';
 import type { ProviderDef } from '../pipeline/config.js';
 import { PIPELINE_CONFIG } from '../pipeline/config.js';
@@ -61,8 +59,21 @@ type ModelClient = (model: string) => LanguageModel;
 const SDK_CLIENTS: Record<ProviderDef['sdk'], (apiKey: string) => ModelClient> = {
   google: (apiKey) => createGoogleGenerativeAI({ apiKey }),
   groq: (apiKey) => createGroq({ apiKey }),
-  cerebras: (apiKey) => createCerebras({ apiKey }),
-  openrouter: (apiKey) => createOpenRouter({ apiKey }),
+  // 専用パッケージは仕様 v3 で、AI SDK 5（v2）では呼ぶ前に落ちる（LM-029）。共通の口で呼ぶ。
+  cerebras: (apiKey) =>
+    createOpenAICompatible({
+      name: 'cerebras',
+      apiKey,
+      baseURL: 'https://api.cerebras.ai/v1',
+      supportsStructuredOutputs: true,
+    }),
+  openrouter: (apiKey) =>
+    createOpenAICompatible({
+      name: 'openrouter',
+      apiKey,
+      baseURL: 'https://openrouter.ai/api/v1',
+      supportsStructuredOutputs: true,
+    }),
   huggingface: (apiKey) => createHuggingFace({ apiKey }),
   // Workers AI: OpenAI 互換口。無料枠（1日 10,000 Neurons）は既定では Jev の選定に
   // 回すので chain には載せていないが、載せたくなったら JSON の追記だけで済む。

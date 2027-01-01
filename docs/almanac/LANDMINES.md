@@ -499,6 +499,7 @@ veto が落ちたら `enforceVeto` で公開しない。
 Groq の Llama 3.3（2026-08-16）、Cerebras の Llama 3.3（2026-02-16）が終了し、OpenRouter の3つも無料の一覧から
 消えていた。動いていたのは Gemini だけで、そこが止まれば書き手がいなくなる状態だった。
 さらに `gemini-2.5-flash` は 2026-12-01 から中身が軽量版に差し替わり、「最も強い審査役」が最も弱くなっていた。
+Cerebras と OpenRouter は、専用パッケージの仕様（v3）が AI SDK 5（v2）と合わず、呼ぶ前に落ちていた。
 
 **回避策**（2027-01-01）: モデルを入れ替え、`scripts/check-models.mjs` が週1回と設定の変更時に、
 全モデルを本物の鍵で呼ぶ（`.github/workflows/model-check.yml`）。終了していれば赤くなる。
