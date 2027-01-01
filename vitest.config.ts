@@ -43,6 +43,7 @@ export default defineConfig({
         'scripts/verify.mjs',          // 検証ゲート本体; 実行が検証
         'scripts/brief-gate.mjs',      // 審査ゲート; main script with process.exit()
         'scripts/gate-eval.mjs',       // 審査役の捕捉率測定; APIキー必須
+        'scripts/check-models.mjs',    // モデルの生存確認; APIキー必須。判定は src/lib/ai/model-health.ts で試す
         'scripts/linear-sync.mjs',     // Linear CLI; main script with process.exit()
         'scripts/linear-video-brief.mjs', // Linear CLI; main script with process.exit()
 

@@ -13,12 +13,11 @@
 import { appendFileSync } from 'node:fs';
 import { generateObject, generateText } from 'ai';
 import { z } from 'zod';
+import { classifyFailure, findProblems } from '../src/lib/ai/model-health.ts';
 import { buildProviderChain } from '../src/lib/ai/providers.ts';
 import { AGENT_ROUTES } from '../src/lib/ai/routing.ts';
 import { PIPELINE_CONFIG } from '../src/lib/pipeline/config.ts';
 
-const GONE =
-  /not[ _-]?found|no longer|decommission|deprecat|does not exist|retired|no endpoints|invalid model|unknown model|not supported/i;
 const defs = new Map(PIPELINE_CONFIG.providers.chain.map((p) => [p.name, p]));
 const tight = Math.min(...Object.values(AGENT_ROUTES).map((r) => r.maxOutputTokens));
 const wide = AGENT_ROUTES['VE-002'].maxOutputTokens;
@@ -30,22 +29,7 @@ async function attempt(run) {
     const got = await run(AbortSignal.timeout(90_000));
     return { state: got ? 'ok' : 'empty', ms: Date.now() - t };
   } catch (e) {
-    const cause = e.lastError ?? e;
-    const text =
-      `${cause.statusCode ?? ''} ${cause.message ?? ''} ${cause.responseBody ?? ''}`.replace(
-        /\s+/g,
-        ' ',
-      );
-    if (/No object generated/i.test(text))
-      return { state: 'empty', ms: Date.now() - t, why: text.slice(0, 180) };
-    const busy =
-      [402, 408, 429, 500, 502, 503].includes(cause.statusCode) || cause.name === 'TimeoutError';
-    const state = busy
-      ? 'busy'
-      : cause.statusCode === 404 || cause.statusCode === 410 || GONE.test(text)
-        ? 'gone'
-        : 'error';
-    return { state, ms: Date.now() - t, why: text.slice(0, 180) };
+    return { ms: Date.now() - t, ...classifyFailure(e) };
   }
 }
 
@@ -81,20 +65,14 @@ for (const p of buildProviderChain()) {
   console.log(`${p.name}\n  JSON: ${show(json)}\n  文章: ${show(text)}`);
 }
 
-const problems = [];
-for (const r of rows) {
-  const states = [r.json.state, r.text.state];
-  if (states.includes('gone')) problems.push(`${r.name}: モデルが終了したか、名前が違います`);
-  else if (states.includes('error')) problems.push(`${r.name}: 呼び方が合っていません`);
-}
-for (const id of ['VE-002', 'VE-006']) {
-  const top = rows.find((r) => r.name === AGENT_ROUTES[id].preferredProviders[0]);
-  if (top && ['empty', 'error'].includes(top.text.state))
-    problems.push(`${id} の最優先 ${top.name} が文章を返しません`);
-}
+const problems = findProblems(
+  rows.map((r) => ({ name: r.name, company: r.company, json: r.json.state, text: r.text.state })),
+  {
+    書き手: AGENT_ROUTES['VE-002'].preferredProviders[0],
+    審査役: AGENT_ROUTES['VE-006'].preferredProviders[0],
+  },
+);
 const alive = new Set(rows.filter((r) => r.text.state === 'ok').map((r) => r.company));
-if (alive.size < 2)
-  problems.push(`文章を書けた会社が ${alive.size} 社だけです。1社が止まると記事が出ません`);
 
 const report = [
   `動いた会社: ${[...alive].join(', ') || 'なし'}`,
