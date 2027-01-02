@@ -93,7 +93,7 @@ import {
   buildCanonFeedback,
   detectCanonViolations,
 } from '../src/lib/canon/canon.ts';
-import { findTitleEchoes, buildTitleEchoFeedback, listOverusedTerms } from '../src/lib/pipeline/title-guard.ts';
+import { findTitleEchoes, buildTitleEchoFeedback, listOverusedTerms, salvageTitle } from '../src/lib/pipeline/title-guard.ts';
 import { loadVaultDocs, buildIndex, searchVault, buildVaultBrief } from '../src/lib/vault/retrieve.ts';
 import {
   runClefReview,
@@ -817,12 +817,12 @@ async function main() {
           ).map(e => `「${e}」`).join('')}`,
         ].filter(Boolean).join('\n')
       : '';
-    const checkTitle = (title) => {
+    const checkTitle = (title, { quiet = false } = {}) => {
       const dup = checkTitleDup(title);
       if (dup) return dup;
       const echoes = findTitleEchoes(title, pastArticles, todayISO());
       if (echoes.length > 0) {
-        console.warn(`  ⚠️  タイトルの使い回し: ${[...new Set(echoes.map(e => e.phrase))].join(' / ')}`);
+        if (!quiet) console.warn(`  ⚠️  タイトルの使い回し: ${[...new Set(echoes.map(e => e.phrase))].join(' / ')}`);
         return buildTitleEchoFeedback(echoes);
       }
       const numbers = badNumbers(title);
@@ -834,17 +834,28 @@ async function main() {
     };
     let titleRetries = 0;
     let titleFeedback = '';
+    const triedTitles = [];
     do {
       ceoPlan = await runLena(card ? [] : titles, samples, assignedTheme, [enhancedContinuityBrief || continuityBrief, recentTitleBrief].filter(Boolean).join('\n\n'), trendBrief, titleFeedback, format.title);
-      const picked = pickTitle([ceoPlan.title, ...(ceoPlan.alt_titles ?? [])], checkTitle);
+      const candidates = [ceoPlan.title, ...(ceoPlan.alt_titles ?? [])];
+      triedTitles.push(...candidates);
+      const picked = pickTitle(candidates, checkTitle);
       if (picked.title) ceoPlan.title = picked.title;
       // 前の回で禁じた言い回しも残す。最後の1回分だけ返すと、別の使い回しに当たり続ける（LM-028）
       titleFeedback = picked.title ? '' : [titleFeedback, picked.feedback].filter(Boolean).join('\n');
       titleRetries++;
     } while (titleFeedback && titleRetries < TITLE_GUARD_CONFIG.maxRetries);
     if (titleFeedback) {
-      logAgent('SYSTEM', 'TitleGuard', 'failed', ceoPlan.title);
-      throw new Error(`Title guard failed after ${titleRetries} attempts: ${ceoPlan.title}`);
+      // 検査は緩めずに、出た案を区切りで切り詰めて通る見出しを探す（LM-030）。
+      // 書かずに終わる日を作らないため。救った見出しも同じ checkTitle を全部通している。
+      const salvaged = salvageTitle(triedTitles, t => t.length <= 50 && !checkTitle(t, { quiet: true }));
+      if (!salvaged) {
+        logAgent('SYSTEM', 'TitleGuard', 'failed', ceoPlan.title);
+        throw new Error(`Title guard failed after ${titleRetries} attempts: ${ceoPlan.title}`);
+      }
+      console.log(`  🩹 見出しを切り詰めて救済: 「${salvaged}」`);
+      logAgent('SYSTEM', 'TitleGuard', 'salvaged', salvaged);
+      ceoPlan = { ...ceoPlan, title: salvaged };
     }
 
     if (!validateCEOPlan(ceoPlan)) {
@@ -1001,7 +1012,7 @@ async function main() {
     // ── Clef 審査（判断モデル・Workers AI 無料枠） ─────────────────
     //
     // yes/no の確率と順序レベルだけで審査し、合否は閾値が決める。不合格なら
-    // 落ちた項目だけを指摘して1度だけ書き直させ、書き直しも決定論ゲートを通す。
+    // 落ちた項目だけを指摘して maxRewrites 回まで書き直させ、書き直しも決定論ゲートを通す。
     const reviewBrief = [
       selectionBrief,
       `テーマ: ${ceoPlan.theme}\nトピック: ${ceoPlan.topic}\n切り口: ${ceoPlan.angle}`,
@@ -1025,10 +1036,12 @@ async function main() {
     let facts = card ? await checkFacts(ceoPlan.title, finalBody, card) : [];
     for (const f of facts ?? []) console.warn(`   ❌ 資料と食い違い: 「${f.quote}」 ${f.problem}`);
     if (facts?.length) firstIssues.push('facts');
-    // 発見の記事は、資料との食い違いを直しきるまで3回まで。ほかは今までどおり1回
-    const maxRewrites = card ? 3 : 1;
+    // 発見の記事は、資料との食い違いを直しきるまで3回まで。
+    // ほかは maxRewrites 回まで。1回で諦めると「具体例が足りない」だけで記事が出ない日が続いた（2026-12-17）。
+    // 合格の基準と veto は変えない（LM-030）。
+    const maxRewrites = card ? 3 : CLEF_REVIEW_CONFIG.maxRewrites;
     for (let n = 0; n < maxRewrites && needsRewrite(verdict, firstIssues); n++) {
-      console.warn('   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します');
+      console.warn(`   ⚠️  審査で不合格。落ちた項目だけを指摘して書き直します（${n + 1}/${maxRewrites}）`);
       const rewritten = await runSophia(
         ceoPlan,
         seoData,
