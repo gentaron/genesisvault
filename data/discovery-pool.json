@@ -9,13 +9,13 @@
         "published": "2026-12-31",
         "theme": "AI・テクノロジー"
       },
-      "who": "研究者が、オープンソースのウィンドウ用アシスタント JARVIS を使って新着メッセージに対する動作を調べた。",
-      "belief": "AIアシスタントは、ユーザーが頼んだときだけに勝手に作業を始めると思いがち。",
-      "finding": "AIは、ユーザーが求めていないメッセージの15.2%に対して勝手に行動を起こしてしまった。小さな判定レイヤーを挟むと誤動作は1.6〜2.7%に下がった。",
-      "why": "AIは内容を理解しても「今それをしてほしいか」が分からず、手書きルールだけでは誤動作を防げないから。",
-      "use": "AIやデスクトップツールを使うときは、AIに作業を頼む前に「今本当にしてほしいか」を確認する手順を必ず挟むようにする。",
-      "limit": "テストメッセージの大半は人ではなくLLMによって書かれたものであるという限界がある。",
-      "quote": "yet on new messages it acted on 15.2% of those that called for no action.",
+      "who": "Open-source Windows assistant JARVIS on 1,088 test messages",
+      "belief": "AIは頼まれていないことまで勝手にやらないと思いがち",
+      "finding": "AIのルールを大規模言語モデルに置き換えると、頼まれていないメッセージの2.8%から25.4%が勝手に実行された。小さな確認の層を追加することで、誤った実行を1.6%から2.7%に減らすことができた。",
+      "why": "AIは言葉の意図を理解しても、ユーザーが今それを求めているかを見落とすから。",
+      "use": "AIに作業を頼むときは、勝手に動かないように必ず直前の確認や制限を設ける。",
+      "limit": "テストメッセージの大部分は人間ではなくAIによって書かれていた。",
+      "quote": "across three LLMs, between 2.8% and 25.4% of such messages in a second, unseen set still triggered an action.",
       "whyQuote": "It checks whether the action is wanted now, how the sentence is worded and how risky the action is, and then acts, asks the user, or does nothing."
     },
     {
@@ -26,31 +26,14 @@
         "published": "2026-12-31",
         "theme": "AI・テクノロジー"
       },
-      "who": "研究者が、680人の参加者による24,860件の判定を通じて、動画の怪しい部分を指し示すアシスタントの効果を調べた。",
-      "belief": "AIに怪しい部分を教えてもらえば、動画が本物か偽物かを見分けやすくなるとは思いがち。",
-      "finding": "アシスタントの助言によって生成動画の正解率は6.7%上がったが、本物の動画に対する正解率は4.5%下がってしまった。助言の存在自体がユーザーを過度に疑り深くさせた。",
-      "why": "判定を下さずに怪しい場所だけを示すやり方は、動画の中身をしっかり見極めることではなく「すべてAI製だ」と疑う方向にユーザーを誘導してしまうから。",
-      "use": "AIの検出結果や怪しいという指摘を見る際、「本当に偽物か」を一度立ち止まって自分で慎重に確認する。",
-      "limit": "オンラインの調査で評価されたものであり、実際の放送や多様な実務環境での長期的な影響は分からない。",
+      "who": "680人の参加者と24,860件の判断を使ったオンライン調査",
+      "belief": "AI生成動画のチェックを助けるヒントがあれば、本物と偽物の見分けが正確になるとおもいがち",
+      "finding": "注意すべき点を指し示すヒントを与えると、AI動画を見抜く正解率は6.7ポイント上がったが、本物の動画を疑ってしまう割合も4.5ポイント下がった。",
+      "why": "ヒントを見ること自体が、ユーザーに「これはAIではないか」という不信感を抱かせるから。",
+      "use": "動画をチェックするヒントを使うときは、本物の映像まで疑ってしまっていないか注意深く確認する。",
+      "limit": "オンライン調査における限られた数の動画と参加者を対象としている。",
       "quote": "human-generated suggestions raised accuracy on generated video (+6.7 pp), more so on hard videos, but lowered it on real video (-4.5 pp).",
       "whyQuote": "Most of the impact was due to a shift towards answering \"AI-generated\" rather than better discrimination between fake and real videos."
-    },
-    {
-      "paper": {
-        "url": "https://arxiv.org/abs/2612.49486",
-        "title": "The Cost of Waiting When Mean Reversion Fails to Pay What Investors Capture after Execution and Costs",
-        "abstract": "A pairs trade buys one of two similar assets when it appears undervalued and sells the other. It earns a profit if the gap between their prices closes, a movement known as mean reversion. This paper examines how much of such a recovery an investor can retain after delayed execution and trading costs. We apply one trading rule to more than one hundred pairs of exchange-traded funds and cryptocurrencies between 2008 and 2026. Some prices do recover, but investors receive only a small part of the recovery. Where the recovery was larger than chance can explain, prices covered 87% of the original gap on average, whereas positions that were opened and closed one day after the trading signals captured only 11% of it. Most of the movement took place before a position could be opened or was lost before it could be closed, and even low trading costs eliminated the remaining gain. Recoveries beyond chance occurred only where the price gaps, and with them the potential profits, were small. A high share of profitable trades proved to be weak evidence of a recovery, because random price movements led to a similar share. Longer holding periods did not improve the average result, and market stress indicated larger temporary losses without a reliably higher return. We conclude that a recovery in historical prices is not sufficient evidence of a profit for the investor. The findings are exploratory and suggest four tests for strategies that rely on mean reversion. The tests examine the economic reason for convergence, the evidence of a recovery, the part that an investor can capture and the profit that remains after costs.",
-        "published": "2026-12-30",
-        "theme": "科学・発見"
-      },
-      "who": "研究者が、2008年から2026年の間に100種類以上のETFと暗号資産のペアを使ってトレードルールを調べた。",
-      "belief": "過去の価格データで値戻り（ミーン・リバージョン）が起きていれば、同じようにトレードして利益を出せると思いがち。",
-      "finding": "価格が本来のギャップの87%を埋めて回復した一方で、シグナルの1日後に売買した投資家が捉えられたのはその回復のわずか11%だった。わずかな取引コストだけでも利益はすべて消えてしまった。",
-      "why": "ポジションを開くのが遅れたり閉じる前に価格が動いたりして、値戻りの大部分が取引前に終わるか途中で失われてしまうから。",
-      "use": "過去の価格チャートで値戻りが見られたという理由だけで、すぐに利益が出ると判断して投資するのをやめる。",
-      "limit": "この研究の結果は探索的なものであり、特定の過去データと特定のルールに基づく限界がある。",
-      "quote": "Where the recovery was larger than chance can explain, prices covered 87% of the original gap on average, whereas positions that were opened and closed one day after the trading signals captured only 11% of it.",
-      "whyQuote": "Most of the movement took place before a position could be opened or was lost before it could be closed, and even low trading costs eliminated the remaining gain."
     },
     {
       "paper": {

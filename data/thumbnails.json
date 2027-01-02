@@ -3143,6 +3143,20 @@
         "自己成長": 9,
         "科学・発見": 3
       }
+    },
+    {
+      "slug": "2027-01-02-post-5x09jq",
+      "date": "2027-01-02",
+      "theme": "AI・テクノロジー",
+      "sceneId": "terminal-window",
+      "prompt": "a minimal laptop on a desk by a window, abstract light patterns on the screen, no text, flat minimal illustration, soft pastel palette, gentle grain texture, generous negative space, editorial blog header, no people, no text, no letters, no logos, no watermark",
+      "scores": {
+        "読書": 1,
+        "瞑想・マインドフルネス": 1,
+        "散歩・日常": 1,
+        "AI・テクノロジー": 10,
+        "科学・発見": 2
+      }
     }
   ]
 }
